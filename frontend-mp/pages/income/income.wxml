@@ -1,0 +1,122 @@
+<!-- 收入页面 -->
+<view class="page">
+  <!-- 时间切换 -->
+  <view class="period-tabs">
+    <view 
+      class="tab-item {{ periodType === 'day' ? 'active' : '' }}" 
+      bindtap="switchPeriod" 
+      data-type="day"
+    >日结</view>
+    <view 
+      class="tab-item {{ periodType === 'month' ? 'active' : '' }}" 
+      bindtap="switchPeriod" 
+      data-type="month"
+    >月结</view>
+  </view>
+
+  <!-- 收入概览 -->
+  <view class="income-overview">
+    <view class="overview-header">
+      <text class="overview-label">{{ periodType === 'day' ? '今日收入' : '本月收入' }}</text>
+      <view class="date-selector" bindtap="showDatePicker">
+        <text class="date-text">{{ currentPeriod }}</text>
+        <text class="date-arrow">▼</text>
+      </view>
+    </view>
+    <view class="overview-amount">
+      <text class="amount-symbol">¥</text>
+      <text class="amount-value">{{ totalIncome }}</text>
+    </view>
+    <view class="overview-stats">
+      <view class="overview-stat">
+        <text class="stat-value">{{ totalOrders }}</text>
+        <text class="stat-label">订单数</text>
+      </view>
+      <view class="overview-stat">
+        <text class="stat-value">¥{{ avgIncome }}</text>
+        <text class="stat-label">平均单价</text>
+      </view>
+      <view class="overview-stat">
+        <text class="stat-value">{{ onlineHours }}h</text>
+        <text class="stat-label">在线时长</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 趋势图表（简化版） -->
+  <view class="chart-section" wx:if="{{ periodType === 'month' }}">
+    <view class="chart-header">
+      <text class="chart-title">收入趋势</text>
+    </view>
+    <view class="chart-bars">
+      <view class="chart-bar" wx:for="{{ chartData }}" wx:key="day">
+        <view class="bar-fill" style="height: {{ item.percent }}%"></view>
+        <view class="bar-label">{{ item.day }}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 日结统计卡片 -->
+  <view class="daily-stats" wx:if="{{ periodType === 'day' }}">
+    <view class="stats-card">
+      <view class="stats-row">
+        <view class="stats-item">
+          <view class="stats-icon order">🚕</view>
+          <view class="stats-info">
+            <text class="stats-label">订单收入</text>
+            <text class="stats-value">¥{{ orderIncome }}</text>
+          </view>
+        </view>
+        <view class="stats-item">
+          <view class="stats-icon bonus">🎁</view>
+          <view class="stats-info">
+            <text class="stats-label">奖励收入</text>
+            <text class="stats-value">¥{{ bonusIncome }}</text>
+          </view>
+        </view>
+      </view>
+      <view class="stats-row">
+        <view class="stats-item">
+          <view class="stats-icon time">⏱️</view>
+          <view class="stats-info">
+            <text class="stats-label">高峰时段</text>
+            <text class="stats-value">{{ peakHours }}</text>
+          </view>
+        </view>
+        <view class="stats-item">
+          <view class="stats-icon distance">📍</view>
+          <view class="stats-info">
+            <text class="stats-label">行驶里程</text>
+            <text class="stats-value">{{ totalDistance }}km</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 收入明细 -->
+  <view class="income-list">
+    <view class="list-header">
+      <text class="list-title">收入明细</text>
+      <text class="list-count">共{{ incomeList.length }}笔</text>
+    </view>
+    
+    <view class="income-item" wx:for="{{ incomeList }}" wx:key="id">
+      <view class="income-icon {{ item.type === 'ORDER' ? 'order' : 'bonus' }}">
+        {{ item.type === 'ORDER' ? '🚕' : '🎁' }}
+      </view>
+      <view class="income-detail">
+        <view class="income-title">{{ item.title }}</view>
+        <view class="income-time">{{ item.time }}</view>
+      </view>
+      <view class="income-amount {{ item.amount > 0 ? 'positive' : 'negative' }}">
+        {{ item.amount > 0 ? '+' : '' }}¥{{ item.amount }}
+      </view>
+    </view>
+
+    <view class="empty-state" wx:if="{{ incomeList.length === 0 }}">
+      <view class="empty-icon">📭</view>
+      <view class="empty-text">暂无收入记录</view>
+    </view>
+  </view>
+</view>

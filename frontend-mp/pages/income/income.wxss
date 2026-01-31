@@ -1,0 +1,328 @@
+/* 收入页面样式 */
+
+/* 时间切换 */
+.period-tabs {
+  display: flex;
+  margin: 24rpx;
+  background: #f1f5f9;
+  border-radius: 16rpx;
+  padding: 6rpx;
+}
+
+.tab-item {
+  flex: 1;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  color: #64748b;
+  border-radius: 12rpx;
+  transition: all 0.3s;
+}
+
+.tab-item.active {
+  background: #fff;
+  color: #6366f1;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+}
+
+/* 收入概览 */
+.income-overview {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  margin: 0 24rpx 24rpx;
+  border-radius: 24rpx;
+  padding: 40rpx;
+  color: #fff;
+}
+
+.overview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.overview-label {
+  font-size: 28rpx;
+  opacity: 0.9;
+}
+
+.date-selector {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 10rpx 20rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20rpx;
+}
+
+.date-text {
+  font-size: 24rpx;
+}
+
+.date-arrow {
+  font-size: 20rpx;
+  opacity: 0.8;
+}
+
+.overview-amount {
+  margin-bottom: 32rpx;
+}
+
+.amount-symbol {
+  font-size: 36rpx;
+  font-weight: 500;
+}
+
+.amount-value {
+  font-size: 72rpx;
+  font-weight: 700;
+}
+
+.overview-stats {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 24rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.2);
+}
+
+.overview-stat {
+  text-align: center;
+}
+
+.overview-stat .stat-value {
+  font-size: 32rpx;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.overview-stat .stat-label {
+  font-size: 22rpx;
+  opacity: 0.8;
+}
+
+/* 趋势图表 */
+.chart-section {
+  background: #fff;
+  margin: 0 24rpx 24rpx;
+  border-radius: 20rpx;
+  padding: 30rpx;
+}
+
+.chart-header {
+  margin-bottom: 24rpx;
+}
+
+.chart-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.chart-bars {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 200rpx;
+  padding-top: 20rpx;
+}
+
+.chart-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.bar-fill {
+  width: 32rpx;
+  background: linear-gradient(180deg, #6366f1 0%, #a5b4fc 100%);
+  border-radius: 8rpx 8rpx 0 0;
+  min-height: 20rpx;
+  transition: height 0.3s;
+}
+
+.bar-label {
+  font-size: 20rpx;
+  color: #94a3b8;
+  margin-top: 12rpx;
+}
+
+/* 日结统计卡片 */
+.daily-stats {
+  margin: 0 24rpx 24rpx;
+}
+
+.stats-card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+}
+
+.stats-row {
+  display: flex;
+  gap: 20rpx;
+}
+
+.stats-row:not(:last-child) {
+  margin-bottom: 20rpx;
+}
+
+.stats-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx;
+  background: #f8fafc;
+  border-radius: 16rpx;
+}
+
+.stats-icon {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+}
+
+.stats-icon.order {
+  background: #dbeafe;
+}
+
+.stats-icon.bonus {
+  background: #fef3c7;
+}
+
+.stats-icon.time {
+  background: #dcfce7;
+}
+
+.stats-icon.distance {
+  background: #fce7f3;
+}
+
+.stats-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.stats-label {
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
+.stats-value {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 4rpx;
+}
+
+/* 收入明细 */
+.income-list {
+  background: #fff;
+  margin: 0 24rpx;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.list-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.list-count {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.income-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.income-item:last-child {
+  border-bottom: none;
+}
+
+.income-icon {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  margin-right: 24rpx;
+}
+
+.income-icon.order {
+  background: #dbeafe;
+}
+
+.income-icon.bonus {
+  background: #fef3c7;
+}
+
+.income-detail {
+  flex: 1;
+}
+
+.income-title {
+  font-size: 28rpx;
+  color: #1e293b;
+  margin-bottom: 4rpx;
+}
+
+.income-time {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.income-amount {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.income-amount.positive {
+  color: #10b981;
+}
+
+.income-amount.negative {
+  color: #ef4444;
+}
+
+/* 空状态 */
+.empty-state {
+  padding: 80rpx 0;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 80rpx;
+  margin-bottom: 20rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #94a3b8;
+}

@@ -1,0 +1,26 @@
+// 状态文字转换
+function getStatusText(status) {
+  var map = {
+    'PENDING': '待接单',
+    'ACCEPTED': '前往接乘客',
+    'ARRIVED': '等待乘客上车',
+    'IN_PROGRESS': '行程中',
+    'COMPLETED': '已完成',
+    'CANCELLED': '已取消'
+  }
+  return map[status] || status || '未知状态'
+}
+
+// 格式化时间
+function formatTime(time) {
+  if (!time) return ''
+  var date = getDate(time)
+  var hours = date.getHours()
+  var minutes = date.getMinutes()
+  return (hours < 10 ? '0' + hours : hours) + ':' + (minutes < 10 ? '0' + minutes : minutes)
+}
+
+module.exports = {
+  getStatusText: getStatusText,
+  formatTime: formatTime
+}

@@ -1,0 +1,229 @@
+/* 登录页面样式 */
+.login-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 背景装饰 */
+.bg-decoration {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.circle-1 {
+  width: 600rpx;
+  height: 600rpx;
+  top: -200rpx;
+  right: -150rpx;
+}
+
+.circle-2 {
+  width: 400rpx;
+  height: 400rpx;
+  bottom: 200rpx;
+  left: -100rpx;
+}
+
+/* 顶部Logo */
+.login-header {
+  padding: 120rpx 40rpx 60rpx;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.logo-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32rpx;
+}
+
+.logo-icon {
+  width: 140rpx;
+  height: 140rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+}
+
+.logo-text {
+  font-size: 70rpx;
+}
+
+.app-name {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 12rpx;
+}
+
+.app-slogan {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 登录表单 */
+.login-form {
+  flex: 1;
+  padding: 0 40rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.form-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 48rpx 40rpx;
+  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.15);
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+  background: #f8fafc;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  margin-bottom: 28rpx;
+  height: 100rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.3s;
+}
+
+.input-group:focus-within {
+  border-color: #667eea;
+  background: #fff;
+}
+
+.input-icon {
+  width: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+}
+
+.input-field {
+  flex: 1;
+  height: 100%;
+  font-size: 30rpx;
+  color: #1e293b;
+  padding: 0 20rpx;
+}
+
+.input-placeholder {
+  color: #94a3b8;
+}
+
+.input-action {
+  width: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+}
+
+.login-btn {
+  width: 100%;
+  height: 96rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 16rpx;
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-btn::after {
+  border: none;
+}
+
+/* 注册链接 */
+.register-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 32rpx;
+  font-size: 26rpx;
+  color: #64748b;
+}
+
+.register-link .link-text {
+  color: #667eea;
+  font-weight: 600;
+}
+
+/* 测试账号提示 */
+.demo-hint {
+  margin-top: 40rpx;
+  padding-top: 32rpx;
+  border-top: 1rpx solid #e2e8f0;
+}
+
+.hint-title {
+  font-size: 24rpx;
+  color: #94a3b8;
+  text-align: center;
+  margin-bottom: 20rpx;
+}
+
+.hint-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.hint-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  background: #f8fafc;
+  border-radius: 12rpx;
+}
+
+.account-name {
+  font-size: 26rpx;
+  color: #64748b;
+}
+
+.account-info {
+  font-size: 24rpx;
+  color: #667eea;
+  font-family: monospace;
+}
+
+/* 底部版权 */
+.login-footer {
+  padding: 40rpx;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.login-footer text {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.6);
+}

@@ -1,0 +1,617 @@
+// ============================================
+// Professional Design System
+// ============================================
+
+:root {
+  // Brand Colors
+  --primary: #6366f1;
+  --primary-light: #818cf8;
+  --primary-dark: #4f46e5;
+  --primary-bg: rgba(99, 102, 241, 0.1);
+  
+  // Semantic Colors
+  --success: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.1);
+  --warning: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.1);
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.1);
+  --info: #3b82f6;
+  --info-bg: rgba(59, 130, 246, 0.1);
+  
+  // Neutral Colors
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+  
+  // Spacing
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  
+  // Border Radius
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  
+  // Shadows
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--gray-50);
+  color: var(--gray-800);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+// ============================================
+// Layout Components
+// ============================================
+
+.page-container {
+  padding: var(--space-6);
+  min-height: calc(100vh - 64px);
+}
+
+.page-header {
+  margin-bottom: var(--space-6);
+  
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gray-900);
+    letter-spacing: -0.025em;
+  }
+  
+  .subtitle {
+    color: var(--gray-500);
+    font-size: 15px;
+    margin-top: var(--space-1);
+  }
+}
+
+// ============================================
+// Card Component
+// ============================================
+
+.card {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+  overflow: hidden;
+  
+  &-header {
+    padding: var(--space-5) var(--space-6);
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-800);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      
+      .el-icon {
+        color: var(--primary);
+      }
+    }
+  }
+  
+  &-body {
+    padding: var(--space-6);
+  }
+}
+
+// ============================================
+// Filter Bar
+// ============================================
+
+.filter-bar {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--gray-200);
+  box-shadow: var(--shadow-sm);
+  
+  .el-form-item {
+    margin-bottom: 0;
+    margin-right: var(--space-6);
+  }
+  
+  .el-form--inline .el-form-item {
+    margin-right: 24px;
+  }
+}
+
+// ============================================
+// Stats Card
+// ============================================
+
+.stat-card {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  border: 1px solid var(--gray-200);
+  transition: all 0.3s ease;
+  
+  &:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+  
+  .stat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--space-4);
+    
+    .el-icon {
+      font-size: 26px;
+    }
+    
+    &.primary { background: var(--primary-bg); color: var(--primary); }
+    &.success { background: var(--success-bg); color: var(--success); }
+    &.warning { background: var(--warning-bg); color: var(--warning); }
+    &.info { background: var(--info-bg); color: var(--info); }
+  }
+  
+  .stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gray-900);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  
+  .stat-label {
+    font-size: 14px;
+    color: var(--gray-500);
+    margin-top: var(--space-1);
+  }
+  
+  .stat-trend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 13px;
+    margin-top: var(--space-3);
+    
+    &.up { color: var(--success); }
+    &.down { color: var(--danger); }
+  }
+}
+
+// ============================================
+// Status Badge
+// ============================================
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+  
+  &.online, &.approved, &.completed { 
+    background: var(--success-bg); 
+    color: #059669; 
+    &::before { background: var(--success); } 
+  }
+  &.offline { 
+    background: var(--gray-100); 
+    color: var(--gray-500); 
+    &::before { background: var(--gray-400); } 
+  }
+  &.busy, &.in_progress { 
+    background: var(--primary-bg); 
+    color: var(--primary); 
+    &::before { background: var(--primary); } 
+  }
+  &.pending { 
+    background: var(--warning-bg); 
+    color: #d97706; 
+    &::before { background: var(--warning); } 
+  }
+  &.rejected, &.cancelled { 
+    background: var(--danger-bg); 
+    color: #dc2626; 
+    &::before { background: var(--danger); } 
+  }
+}
+
+// ============================================
+// Map Component
+// ============================================
+
+.mock-map {
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  border-radius: var(--radius-lg);
+  position: relative;
+  overflow: hidden;
+  
+  .map-grid {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  
+  .map-marker {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg) translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    transition: transform 0.2s;
+    
+    &:hover {
+      transform: rotate(-45deg) translateX(-50%) scale(1.15);
+    }
+    
+    .el-icon {
+      transform: rotate(45deg);
+      font-size: 16px;
+      color: #fff;
+    }
+    
+    &.driver { background: var(--primary); }
+    &.passenger { background: var(--success); }
+  }
+  
+  .map-label {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    color: var(--gray-600);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+// ============================================
+// Chart Container
+// ============================================
+
+.chart-container {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  border: 1px solid var(--gray-200);
+  box-shadow: var(--shadow-sm);
+  
+  .chart-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: var(--space-5);
+    color: var(--gray-800);
+  }
+}
+
+// ============================================
+// Order Card
+// ============================================
+
+.order-card {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  border: 1px solid var(--gray-200);
+  margin-bottom: var(--space-4);
+  transition: all 0.2s;
+  
+  &:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--gray-300);
+  }
+  
+  .order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-4);
+  }
+  
+  .order-no {
+    font-size: 13px;
+    color: var(--gray-400);
+    font-family: 'SF Mono', monospace;
+  }
+  
+  .route-info {
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--gray-200);
+    
+    .route-point {
+      padding: var(--space-2) 0;
+      position: relative;
+      
+      &::before {
+        content: '';
+        position: absolute;
+        left: -22px;
+        top: 12px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      
+      &.start::before { background: var(--primary); }
+      &.end::before { background: var(--success); }
+      
+      .address {
+        font-size: 14px;
+        color: var(--gray-700);
+      }
+    }
+  }
+  
+  .order-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--gray-100);
+    
+    .time {
+      font-size: 13px;
+      color: var(--gray-400);
+    }
+    
+    .price {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--danger);
+    }
+  }
+}
+
+// ============================================
+// Table Styles
+// ============================================
+
+.el-table {
+  --el-table-border-color: var(--gray-200);
+  --el-table-header-bg-color: var(--gray-50);
+  font-size: 14px;
+  width: 100% !important;
+  
+  th.el-table__cell {
+    background-color: var(--gray-50) !important;
+    color: var(--gray-600);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    padding: 14px 12px;
+    white-space: nowrap;
+  }
+  
+  td.el-table__cell {
+    padding: 14px 12px;
+    color: var(--gray-700);
+  }
+  
+  // 防止单元格内容换行
+  .cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .el-table__row:hover > td.el-table__cell {
+    background-color: var(--gray-50);
+  }
+  
+  // 表格自适应容器
+  &.el-table--fit {
+    width: 100%;
+  }
+}
+
+// 表格容器自适应
+.table-card {
+  .el-table {
+    width: 100% !important;
+  }
+}
+
+// 空状态优化
+.el-table__empty-block {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.el-table__empty-text {
+  color: var(--gray-400);
+  font-size: 14px;
+}
+
+// ============================================
+// Form Styles
+// ============================================
+
+.el-select {
+  min-width: 180px;
+  
+  .el-select__wrapper {
+    min-width: 180px;
+  }
+  
+  // 下拉选项不换行
+  .el-select-dropdown__item {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// 下拉菜单自适应宽度
+.el-select-dropdown {
+  min-width: 180px !important;
+  
+  .el-select-dropdown__item {
+    padding: 8px 16px;
+  }
+}
+
+.el-form--inline {
+  .el-form-item {
+    margin-right: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  
+  .el-input {
+    width: 200px;
+  }
+  
+  .el-select {
+    width: 180px;
+  }
+}
+
+// 搜索表单样式优化
+.filter-bar {
+  .el-select {
+    min-width: 160px;
+  }
+  
+  .el-input {
+    min-width: 160px;
+  }
+  
+  .el-date-editor {
+    min-width: 240px;
+  }
+}
+
+// ============================================
+// Button Styles
+// ============================================
+
+.el-button--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  
+  &:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-light);
+  }
+}
+
+// ============================================
+// Pagination
+// ============================================
+
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-5);
+  background: var(--gray-50);
+  border-top: 1px solid var(--gray-200);
+}
+
+// ============================================
+// Animation
+// ============================================
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+// ============================================
+// Empty State
+// ============================================
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-10);
+  color: var(--gray-400);
+  
+  .el-icon {
+    font-size: 48px;
+    margin-bottom: var(--space-4);
+    color: var(--gray-300);
+  }
+}
+
+// ============================================
+// Dialog Styles
+// ============================================
+
+.el-dialog {
+  border-radius: var(--radius-xl);
+  
+  .el-dialog__header {
+    padding: var(--space-5) var(--space-6);
+    border-bottom: 1px solid var(--gray-200);
+  }
+  
+  .el-dialog__body {
+    padding: var(--space-6);
+  }
+  
+  .el-dialog__footer {
+    padding: var(--space-4) var(--space-6);
+    border-top: 1px solid var(--gray-200);
+  }
+}

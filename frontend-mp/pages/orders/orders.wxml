@@ -1,0 +1,67 @@
+<!-- 订单列表页面 -->
+<view class="page">
+  <!-- 筛选标签 -->
+  <view class="tabs">
+    <view 
+      class="tab {{ activeTab === 'all' ? 'active' : '' }}" 
+      bindtap="switchTab" 
+      data-tab="all"
+    >
+      全部
+    </view>
+    <view 
+      class="tab {{ activeTab === 'today' ? 'active' : '' }}" 
+      bindtap="switchTab" 
+      data-tab="today"
+    >
+      今日
+    </view>
+    <view 
+      class="tab {{ activeTab === 'completed' ? 'active' : '' }}" 
+      bindtap="switchTab" 
+      data-tab="completed"
+    >
+      已完成
+    </view>
+  </view>
+
+  <!-- 订单列表 -->
+  <view class="orders-list">
+    <view 
+      class="order-card" 
+      wx:for="{{ orders }}" 
+      wx:key="id"
+      bindtap="goDetail"
+      data-id="{{ item.id }}"
+    >
+      <view class="order-header">
+        <view class="order-no">#{{ item.orderNo }}</view>
+        <view class="tag {{ item.status === 'COMPLETED' ? 'tag-success' : 'tag-primary' }}">
+          {{ getStatusText(item.status) }}
+        </view>
+      </view>
+
+      <view class="route-info">
+        <view class="route-point start">
+          <view class="route-label">起点</view>
+          <view class="route-address">{{ item.startAddress }}</view>
+        </view>
+        <view class="route-point end">
+          <view class="route-label">终点</view>
+          <view class="route-address">{{ item.endAddress }}</view>
+        </view>
+      </view>
+
+      <view class="order-footer">
+        <view class="order-time">{{ item.orderTime }}</view>
+        <view class="order-fare">¥{{ item.actualFare || item.estimatedFare }}</view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{ orders.length === 0 }}">
+      <image class="empty-icon" src="/images/empty.png" mode="aspectFit"></image>
+      <view class="empty-text">暂无订单记录</view>
+    </view>
+  </view>
+</view>

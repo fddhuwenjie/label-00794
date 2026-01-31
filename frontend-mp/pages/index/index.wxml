@@ -1,0 +1,316 @@
+<!-- 司机端首页 -->
+<wxs module="utils" src="./utils.wxs"></wxs>
+<view class="page">
+  <!-- WebSocket状态指示器 -->
+  <view class="ws-indicator {{ wsConnected ? 'connected' : '' }}" wx:if="{{ isOnline }}">
+    <view class="ws-dot"></view>
+    <text>{{ wsConnected ? '实时连接中' : '连接中...' }}</text>
+  </view>
+
+  <!-- 状态开关 -->
+  <view class="status-section">
+    <view class="status-header">
+      <view>
+        <view class="status-label">当前状态</view>
+        <view class="status-text {{ isOnline ? 'online' : '' }}">{{ isOnline ? '接单中' : '已离线' }}</view>
+      </view>
+      <switch 
+        class="status-switch" 
+        checked="{{ isOnline }}" 
+        color="#10b981"
+        bindchange="toggleStatus"
+      />
+    </view>
+    
+    <!-- 自动抢单开关 -->
+    <view class="auto-accept-row" wx:if="{{ isOnline }}">
+      <view class="auto-accept-info">
+        <view class="auto-accept-label">自动抢单</view>
+        <view class="auto-accept-desc">开启后自动接受新订单</view>
+      </view>
+      <switch 
+        class="auto-switch" 
+        checked="{{ autoAccept }}" 
+        color="#6366f1"
+        bindchange="toggleAutoAccept"
+      />
+    </view>
+
+    <view class="status-tips" wx:if="{{ !isOnline }}">
+      开启接单后，系统将实时推送附近订单
+    </view>
+  </view>
+
+  <!-- 今日统计 -->
+  <view class="stats-grid">
+    <view class="stat-card">
+      <view class="stat-value">{{ todayStats.orders || 0 }}</view>
+      <view class="stat-label">今日订单</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value money">{{ todayStats.income || '0.00' }}</view>
+      <view class="stat-label">今日收入</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-value">{{ todayStats.hours || '0.0' }}</view>
+      <view class="stat-label">在线时长</view>
+    </view>
+  </view>
+
+  <!-- 待接订单区域 -->
+  <view class="pending-section" wx:if="{{ isOnline && !currentOrder }}">
+    <view class="section-header">
+      <view class="section-title">
+        <text>待接订单</text>
+        <view class="order-count" wx:if="{{ pendingOrders.length > 0 }}">{{ pendingOrders.length }}</view>
+      </view>
+      <view class="section-action" bindtap="refreshOrders">
+        <text class="refresh-icon">🔄</text>
+        <text>刷新</text>
+      </view>
+    </view>
+
+    <!-- 订单卡片列表 -->
+    <scroll-view 
+      scroll-y 
+      class="orders-scroll" 
+      wx:if="{{ pendingOrders.length > 0 }}"
+      enhanced="true"
+      show-scrollbar="false"
+    >
+      <view 
+        class="pending-order-card" 
+        wx:for="{{ pendingOrders }}" 
+        wx:key="id"
+      >
+        <!-- 订单头部 -->
+        <view class="card-header">
+          <view class="distance-badge">
+            <text class="distance-icon">📍</text>
+            <text>{{ item.distance || '1.2' }}km</text>
+          </view>
+          <view class="fare-tag">
+            <text class="fare-symbol">¥</text>
+            <text class="fare-value">{{ item.estimatedFare || '25.00' }}</text>
+          </view>
+        </view>
+
+        <!-- 路线信息 -->
+        <view class="route-wrapper">
+          <view class="route-timeline">
+            <view class="timeline-dot start"></view>
+            <view class="timeline-line"></view>
+            <view class="timeline-dot end"></view>
+          </view>
+          <view class="route-details">
+            <view class="route-item">
+              <view class="route-label">起点</view>
+              <view class="route-address">{{ item.startAddress }}</view>
+            </view>
+            <view class="route-item">
+              <view class="route-label">终点</view>
+              <view class="route-address">{{ item.endAddress }}</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 乘客信息与接单按钮 -->
+        <view class="card-footer">
+          <view class="passenger-brief">
+            <view class="passenger-avatar-small">{{ item.passengerName ? item.passengerName[0] : '乘' }}</view>
+            <view class="passenger-info-brief">
+              <text class="passenger-name-brief">{{ item.passengerName || '乘客' }}</text>
+              <text class="passenger-phone-brief">{{ item.passengerPhone || '暂无电话' }}</text>
+            </view>
+          </view>
+          <button class="accept-btn" catchtap="acceptOrder" data-id="{{ item.id }}">
+            立即接单
+          </button>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{ pendingOrders.length === 0 }}">
+      <view class="empty-animation">
+        <view class="radar-circle"></view>
+        <view class="radar-circle delay1"></view>
+        <view class="radar-circle delay2"></view>
+        <view class="radar-icon">🚕</view>
+      </view>
+      <view class="empty-title">正在搜索订单</view>
+      <view class="empty-text">{{ wsConnected ? '已连接服务器，等待新订单...' : '正在连接服务器...' }}</view>
+    </view>
+  </view>
+
+  <!-- 当前订单 - 全新设计 -->
+  <view wx:if="{{ currentOrder }}" class="order-card-wrapper">
+    <!-- 顶部渐变背景区域 -->
+    <view class="order-top-section">
+      <!-- 状态标签 -->
+      <view class="order-status-chip">
+        <view class="status-indicator"></view>
+        <text>{{ utils.getStatusText(currentOrder.status) }}</text>
+      </view>
+      
+      <!-- 预估费用 - 大字展示 -->
+      <view class="fare-showcase">
+        <text class="fare-currency">¥</text>
+        <text class="fare-amount">{{ currentOrder.estimatedFare || '0.00' }}</text>
+      </view>
+      <text class="fare-label">预估费用</text>
+    </view>
+
+    <!-- 主卡片内容 -->
+    <view class="order-content-card">
+      <!-- 路线信息 -->
+      <view class="route-info-section">
+        <!-- 起点 -->
+        <view class="location-item">
+          <view class="location-marker start">
+            <view class="marker-dot"></view>
+          </view>
+          <view class="location-detail">
+            <text class="location-label">上车地点</text>
+            <text class="location-address">{{ currentOrder.startAddress || '未知地址' }}</text>
+          </view>
+        </view>
+        
+        <!-- 连接线 -->
+        <view class="route-connector">
+          <view class="connector-dots">
+            <view class="dot"></view>
+            <view class="dot"></view>
+            <view class="dot"></view>
+          </view>
+        </view>
+        
+        <!-- 终点 -->
+        <view class="location-item">
+          <view class="location-marker end">
+            <view class="marker-dot"></view>
+          </view>
+          <view class="location-detail">
+            <text class="location-label">目的地</text>
+            <text class="location-address">{{ currentOrder.endAddress || '未知地址' }}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 分隔线 -->
+      <view class="section-divider"></view>
+
+      <!-- 乘客信息 -->
+      <view class="passenger-info-section">
+        <view class="passenger-profile">
+          <view class="avatar-circle">
+            <text>{{ currentOrder.passengerName ? currentOrder.passengerName[0] : '乘' }}</text>
+          </view>
+          <view class="passenger-detail">
+            <text class="passenger-name">{{ currentOrder.passengerName || '乘客' }}</text>
+            <text class="passenger-phone">{{ currentOrder.passengerPhone || '暂无电话' }}</text>
+          </view>
+        </view>
+        <view class="contact-action" catchtap="callPassenger">
+          <view class="contact-icon-wrap">
+            <text class="contact-icon">📞</text>
+          </view>
+          <text class="contact-text">联系</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部操作按钮 -->
+    <view class="action-bar">
+      <block wx:if="{{ currentOrder.status === 'ACCEPTED' }}">
+        <view class="action-btn secondary" catchtap="navigateToPickup">
+          <view class="btn-icon">🧭</view>
+          <text>导航前往</text>
+        </view>
+        <view class="action-btn primary" catchtap="arrivePickup">
+          <view class="btn-icon">📍</view>
+          <text>已到达</text>
+        </view>
+      </block>
+      
+      <block wx:if="{{ currentOrder.status === 'ARRIVED' }}">
+        <view class="action-btn secondary" catchtap="callPassenger">
+          <view class="btn-icon">📞</view>
+          <text>联系乘客</text>
+        </view>
+        <view class="action-btn success" catchtap="startTrip">
+          <view class="btn-icon">🚗</view>
+          <text>开始行程</text>
+        </view>
+      </block>
+      
+      <block wx:if="{{ currentOrder.status === 'IN_PROGRESS' }}">
+        <view class="action-btn secondary" catchtap="navigateToDestination">
+          <view class="btn-icon">🧭</view>
+          <text>导航</text>
+        </view>
+        <view class="action-btn warning" catchtap="completeTrip">
+          <view class="btn-icon">🏁</view>
+          <text>完成行程</text>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- 离线状态 -->
+  <view class="offline-section" wx:if="{{ !isOnline }}">
+    <view class="offline-car">🚕</view>
+    <view class="offline-title">您已离线</view>
+    <view class="offline-desc">开启上方开关开始接单吧</view>
+  </view>
+
+  <!-- 自定义新订单弹窗 -->
+  <view class="order-modal-mask" wx:if="{{ showOrderModal }}" catchtap="closeOrderModal">
+    <view class="order-modal" catchtap="">
+      <view class="modal-header">
+        <view class="modal-title">🔔 新订单</view>
+        <view class="modal-close" catchtap="closeOrderModal">✕</view>
+      </view>
+      
+      <view class="modal-body">
+        <!-- 费用信息 -->
+        <view class="modal-fare">
+          <text class="fare-symbol">¥</text>
+          <text class="fare-value">{{ modalOrder.estimatedFare || '25.00' }}</text>
+        </view>
+        
+        <!-- 路线信息 -->
+        <view class="modal-route">
+          <view class="modal-route-item">
+            <view class="route-dot start"></view>
+            <view class="route-text">
+              <text class="route-label">起点</text>
+              <text class="route-address">{{ modalOrder.startAddress }}</text>
+            </view>
+          </view>
+          <view class="modal-route-item">
+            <view class="route-dot end"></view>
+            <view class="route-text">
+              <text class="route-label">终点</text>
+              <text class="route-address">{{ modalOrder.endAddress }}</text>
+            </view>
+          </view>
+        </view>
+        
+        <!-- 乘客信息 -->
+        <view class="modal-passenger">
+          <view class="passenger-avatar">{{ modalOrder.passengerName ? modalOrder.passengerName[0] : '乘' }}</view>
+          <view class="passenger-info">
+            <text class="passenger-name">{{ modalOrder.passengerName || '乘客' }}</text>
+            <text class="passenger-phone">{{ modalOrder.passengerPhone || '暂无电话' }}</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="modal-footer">
+        <button class="modal-btn cancel" catchtap="closeOrderModal">稍后处理</button>
+        <button class="modal-btn confirm" catchtap="acceptModalOrder">立即接单</button>
+      </view>
+    </view>
+  </view>
+</view>

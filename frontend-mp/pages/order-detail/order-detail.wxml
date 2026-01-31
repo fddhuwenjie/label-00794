@@ -1,0 +1,71 @@
+<!--pages/order-detail/order-detail.wxml-->
+<view class="order-detail-page" wx:if="{{order}}">
+  <view class="status-card">
+    <text class="status-text">{{order.statusText}}</text>
+    <text class="fare">¥{{order.actualFare || order.estimatedFare}}</text>
+  </view>
+
+  <view class="info-card card">
+    <view class="card-title">乘客信息</view>
+    <view class="info-item">
+      <text class="label">姓名</text>
+      <text class="value">{{order.passengerName}}</text>
+    </view>
+    <view class="info-item">
+      <text class="label">电话</text>
+      <text class="value link" bindtap="callPassenger">{{order.passengerPhone}} 📞</text>
+    </view>
+  </view>
+
+  <view class="info-card card">
+    <view class="card-title">行程信息</view>
+    <view class="route">
+      <view class="route-item">
+        <view class="route-dot start"></view>
+        <text>{{order.startAddress}}</text>
+      </view>
+      <view class="route-item">
+        <view class="route-dot end"></view>
+        <text>{{order.endAddress}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-card card">
+    <view class="card-title">订单信息</view>
+    <view class="info-item">
+      <text class="label">订单号</text>
+      <text class="value">{{order.orderNo}}</text>
+    </view>
+    <view class="info-item">
+      <text class="label">下单时间</text>
+      <text class="value">{{order.orderTime}}</text>
+    </view>
+    <view class="info-item" wx:if="{{order.acceptTime}}">
+      <text class="label">接单时间</text>
+      <text class="value">{{order.acceptTime}}</text>
+    </view>
+    <view class="info-item" wx:if="{{order.completeTime}}">
+      <text class="label">完成时间</text>
+      <text class="value">{{order.completeTime}}</text>
+    </view>
+  </view>
+
+  <view class="actions" wx:if="{{canOperate}}">
+    <button 
+      wx:if="{{order.status === 'ACCEPTED'}}" 
+      class="action-btn btn btn-primary" 
+      bindtap="handleArrive"
+    >已到达上车点</button>
+    <button 
+      wx:if="{{order.status === 'ARRIVED'}}" 
+      class="action-btn btn btn-primary" 
+      bindtap="handleStart"
+    >开始行程</button>
+    <button 
+      wx:if="{{order.status === 'IN_PROGRESS'}}" 
+      class="action-btn btn btn-primary complete" 
+      bindtap="handleComplete"
+    >完成订单</button>
+  </view>
+</view>

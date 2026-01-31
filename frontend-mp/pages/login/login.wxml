@@ -1,0 +1,81 @@
+<!-- 登录页面 -->
+<view class="login-page">
+  <!-- 背景装饰 -->
+  <view class="bg-decoration">
+    <view class="bg-circle circle-1"></view>
+    <view class="bg-circle circle-2"></view>
+  </view>
+
+  <!-- 顶部Logo -->
+  <view class="login-header">
+    <view class="logo-wrapper">
+      <view class="logo-icon">
+        <text class="logo-text">🚕</text>
+      </view>
+    </view>
+    <view class="app-name">出租车司机端</view>
+    <view class="app-slogan">开启您的接单之旅</view>
+  </view>
+
+  <!-- 登录表单 -->
+  <view class="login-form">
+    <view class="form-card">
+      <view class="input-group">
+        <view class="input-icon">
+          <text>👤</text>
+        </view>
+        <input 
+          class="input-field" 
+          type="text" 
+          placeholder="请输入用户名" 
+          placeholder-class="input-placeholder"
+          value="{{ username }}"
+          bindinput="onUsernameInput"
+        />
+      </view>
+
+      <view class="input-group">
+        <view class="input-icon">
+          <text>🔒</text>
+        </view>
+        <input 
+          class="input-field" 
+          type="text"
+          password="{{ !showPassword }}"
+          placeholder="请输入密码" 
+          placeholder-class="input-placeholder"
+          value="{{ password }}"
+          bindinput="onPasswordInput"
+        />
+        <view class="input-action" bindtap="togglePassword">
+          <text>{{ showPassword ? '🙈' : '👁' }}</text>
+        </view>
+      </view>
+
+      <button class="login-btn" bindtap="handleLogin" loading="{{ loading }}">
+        {{ loading ? '登录中...' : '登 录' }}
+      </button>
+
+      <!-- 注册入口 -->
+      <view class="register-link" bindtap="goRegister">
+        <text>还没有账号？</text>
+        <text class="link-text">立即注册</text>
+      </view>
+
+      <view class="demo-hint">
+        <view class="hint-title">测试账号</view>
+        <view class="hint-accounts">
+          <view class="hint-account" bindtap="fillDemo" data-user="driver001" data-pass="123456">
+            <text class="account-name">司机账号</text>
+            <text class="account-info">driver001 / 123456</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部版权 -->
+  <view class="login-footer">
+    <text>© 2024 出租车管理系统</text>
+  </view>
+</view>

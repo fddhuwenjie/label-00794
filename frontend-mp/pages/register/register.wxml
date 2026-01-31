@@ -1,0 +1,241 @@
+<!-- 司机注册页面 -->
+<view class="register-page">
+  <!-- 背景装饰 -->
+  <view class="bg-decoration">
+    <view class="bg-circle circle-1"></view>
+    <view class="bg-circle circle-2"></view>
+  </view>
+
+  <!-- 顶部 -->
+  <view class="register-header">
+    <view class="back-btn" bindtap="goBack">
+      <text>←</text>
+    </view>
+    <view class="header-title">司机注册</view>
+    <view class="header-subtitle">填写信息，加入我们</view>
+  </view>
+
+  <!-- 步骤指示器 -->
+  <view class="steps">
+    <view class="step {{ currentStep >= 1 ? 'active' : '' }}">
+      <view class="step-num">1</view>
+      <view class="step-text">基本信息</view>
+    </view>
+    <view class="step-line {{ currentStep >= 2 ? 'active' : '' }}"></view>
+    <view class="step {{ currentStep >= 2 ? 'active' : '' }}">
+      <view class="step-num">2</view>
+      <view class="step-text">证件信息</view>
+    </view>
+    <view class="step-line {{ currentStep >= 3 ? 'active' : '' }}"></view>
+    <view class="step {{ currentStep >= 3 ? 'active' : '' }}">
+      <view class="step-num">3</view>
+      <view class="step-text">完成注册</view>
+    </view>
+  </view>
+
+  <!-- 表单区域 -->
+  <view class="form-container">
+    <!-- 步骤1: 基本信息 -->
+    <view class="form-step" wx:if="{{ currentStep === 1 }}">
+      <view class="form-card">
+        <view class="form-title">账号信息</view>
+        
+        <view class="input-group">
+          <view class="input-label">用户名</view>
+          <input 
+            class="input-field" 
+            placeholder="设置登录用户名" 
+            value="{{ formData.username }}"
+            bindinput="onInput"
+            data-field="username"
+          />
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">密码</view>
+          <input 
+            class="input-field" 
+            placeholder="设置登录密码" 
+            password="true"
+            value="{{ formData.password }}"
+            bindinput="onInput"
+            data-field="password"
+          />
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">确认密码</view>
+          <input 
+            class="input-field" 
+            placeholder="再次输入密码" 
+            password="true"
+            value="{{ formData.confirmPassword }}"
+            bindinput="onInput"
+            data-field="confirmPassword"
+          />
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">真实姓名</view>
+          <input 
+            class="input-field" 
+            placeholder="请输入真实姓名" 
+            value="{{ formData.realName }}"
+            bindinput="onInput"
+            data-field="realName"
+          />
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">手机号码</view>
+          <input 
+            class="input-field" 
+            type="number"
+            maxlength="11"
+            placeholder="请输入手机号" 
+            value="{{ formData.phone }}"
+            bindinput="onInput"
+            data-field="phone"
+          />
+        </view>
+      </view>
+    </view>
+
+    <!-- 步骤2: 证件信息 -->
+    <view class="form-step" wx:if="{{ currentStep === 2 }}">
+      <view class="form-card">
+        <view class="form-title">证件信息</view>
+        
+        <view class="input-group">
+          <view class="input-label">身份证号</view>
+          <input 
+            class="input-field" 
+            placeholder="请输入身份证号码" 
+            maxlength="18"
+            value="{{ formData.idCard }}"
+            bindinput="onInput"
+            data-field="idCard"
+          />
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">驾驶证号</view>
+          <input 
+            class="input-field" 
+            placeholder="请输入驾驶证号" 
+            value="{{ formData.licenseNo }}"
+            bindinput="onInput"
+            data-field="licenseNo"
+          />
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">驾驶证类型</view>
+          <picker 
+            mode="selector" 
+            range="{{ licenseTypes }}"
+            value="{{ licenseTypeIndex }}"
+            bindchange="onLicenseTypeChange"
+          >
+            <view class="picker-field">
+              {{ licenseTypes[licenseTypeIndex] || '请选择驾驶证类型' }}
+              <text class="picker-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
+
+        <view class="input-group">
+          <view class="input-label">驾龄（年）</view>
+          <input 
+            class="input-field" 
+            type="number"
+            placeholder="请输入驾龄" 
+            value="{{ formData.drivingYears }}"
+            bindinput="onInput"
+            data-field="drivingYears"
+          />
+        </view>
+
+        <view class="upload-section">
+          <view class="upload-title">证件照片</view>
+          <view class="upload-hint">请上传身份证正反面、驾驶证照片</view>
+          <view class="upload-grid">
+            <view class="upload-item" bindtap="uploadImage" data-type="idCardFront">
+              <image wx:if="{{ formData.idCardFront }}" src="{{ formData.idCardFront }}" mode="aspectFill"></image>
+              <view wx:else class="upload-placeholder">
+                <text class="upload-icon">+</text>
+                <text class="upload-text">身份证正面</text>
+              </view>
+            </view>
+            <view class="upload-item" bindtap="uploadImage" data-type="idCardBack">
+              <image wx:if="{{ formData.idCardBack }}" src="{{ formData.idCardBack }}" mode="aspectFill"></image>
+              <view wx:else class="upload-placeholder">
+                <text class="upload-icon">+</text>
+                <text class="upload-text">身份证反面</text>
+              </view>
+            </view>
+            <view class="upload-item" bindtap="uploadImage" data-type="licensePhoto">
+              <image wx:if="{{ formData.licensePhoto }}" src="{{ formData.licensePhoto }}" mode="aspectFill"></image>
+              <view wx:else class="upload-placeholder">
+                <text class="upload-icon">+</text>
+                <text class="upload-text">驾驶证</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 步骤3: 完成注册 -->
+    <view class="form-step" wx:if="{{ currentStep === 3 }}">
+      <view class="success-card">
+        <view class="success-icon">✓</view>
+        <view class="success-title">注册申请已提交</view>
+        <view class="success-desc">您的注册信息已提交，请等待管理员审核</view>
+        <view class="success-info">
+          <view class="info-item">
+            <text class="info-label">用户名</text>
+            <text class="info-value">{{ formData.username }}</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">真实姓名</text>
+            <text class="info-value">{{ formData.realName }}</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">手机号码</text>
+            <text class="info-value">{{ formData.phone }}</text>
+          </view>
+        </view>
+        <view class="success-tips">
+          <view class="tips-title">温馨提示</view>
+          <view class="tips-item">• 审核通常在1-3个工作日内完成</view>
+          <view class="tips-item">• 审核通过后将短信通知您</view>
+          <view class="tips-item">• 如有疑问请联系客服 400-123-4567</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部按钮 -->
+  <view class="form-footer">
+    <button 
+      wx:if="{{ currentStep < 3 }}"
+      class="btn-prev {{ currentStep === 1 ? 'disabled' : '' }}" 
+      bindtap="prevStep"
+      disabled="{{ currentStep === 1 }}"
+    >上一步</button>
+    
+    <button 
+      wx:if="{{ currentStep < 3 }}"
+      class="btn-next" 
+      bindtap="nextStep"
+      loading="{{ loading }}"
+    >{{ currentStep === 2 ? '提交注册' : '下一步' }}</button>
+
+    <button 
+      wx:if="{{ currentStep === 3 }}"
+      class="btn-login" 
+      bindtap="goLogin"
+    >返回登录</button>
+  </view>
+</view>
