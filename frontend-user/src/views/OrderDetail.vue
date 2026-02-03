@@ -998,6 +998,17 @@ onUnmounted(() => {
   position: relative;
 }
 
+/* 提升底部面板层级，确保在地图 logo 上方 */
+.order-detail-page :deep(.bottom-panel),
+:deep(.bottom-panel) {
+  z-index: 200 !important;
+  position: relative;
+}
+
+.status-banner {
+  z-index: 10;
+}
+
 .amap-box {
   width: 100%;
   height: 100%;

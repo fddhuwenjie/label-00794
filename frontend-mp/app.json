@@ -14,6 +14,14 @@
     "navigationBarBackgroundColor": "#6366f1",
     "backgroundColor": "#f8fafc"
   },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "你的位置信息将用于显示司机当前位置和导航服务"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation"
+  ],
   "tabBar": {
     "color": "#94a3b8",
     "selectedColor": "#6366f1",
