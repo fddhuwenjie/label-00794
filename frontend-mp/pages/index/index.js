@@ -650,27 +650,49 @@ Page({
     
     if (order.status === 'ACCEPTED') {
       // 司机前往上车点
-      polyline = [{
-        points: [
-          { latitude: driverPos.lat, longitude: driverPos.lng },
-          { latitude: startPos.lat, longitude: startPos.lng }
-        ],
-        color: '#6366f1',
-        width: 6,
-        dottedLine: false,
-        arrowLine: true
-      }]
+      // 生成模拟路径点（更平滑的路线）
+      const pathPoints = this.generatePathPoints(driverPos, startPos, 10)
+      polyline = [
+        // 已行驶路线（实线）
+        {
+          points: pathPoints.slice(0, Math.ceil(pathPoints.length * 0.3)),
+          color: '#94a3b8',
+          width: 6,
+          dottedLine: false,
+          arrowLine: false
+        },
+        // 待行驶路线（带箭头）
+        {
+          points: pathPoints.slice(Math.floor(pathPoints.length * 0.3) - 1),
+          color: '#6366f1',
+          width: 6,
+          dottedLine: false,
+          arrowLine: true
+        }
+      ]
     } else if (order.status === 'IN_PROGRESS') {
-      // 行驶中，从上车点到目的地
+      // 行驶中，从司机当前位置到目的地
+      // 生成模拟路径点
+      const pathPoints = this.generatePathPoints(driverPos, endPos, 15)
+      polyline = [
+        // 待行驶路线
+        {
+          points: pathPoints,
+          color: '#10b981',
+          width: 6,
+          dottedLine: false,
+          arrowLine: true
+        }
+      ]
+    } else if (order.status === 'ARRIVED') {
+      // 司机已到达上车点，显示到目的地的预计路线
+      const pathPoints = this.generatePathPoints(startPos, endPos, 15)
       polyline = [{
-        points: [
-          { latitude: driverPos.lat, longitude: driverPos.lng },
-          { latitude: endPos.lat, longitude: endPos.lng }
-        ],
-        color: '#10b981',
-        width: 6,
-        dottedLine: false,
-        arrowLine: true
+        points: pathPoints,
+        color: '#f59e0b',
+        width: 5,
+        dottedLine: true,
+        arrowLine: false
       }]
     }
 
@@ -683,6 +705,21 @@ Page({
       mapPolyline: polyline,
       mapCenter: { lat: centerLat, lng: centerLng }
     })
+  },
+
+  // 生成路径点（模拟道路走向）
+  generatePathPoints(start, end, numPoints) {
+    const points = []
+    for (let i = 0; i <= numPoints; i++) {
+      const t = i / numPoints
+      // 添加一些随机偏移模拟道路弯曲
+      const noise = (i > 0 && i < numPoints) ? (Math.random() - 0.5) * 0.002 : 0
+      points.push({
+        latitude: start.lat + (end.lat - start.lat) * t + noise,
+        longitude: start.lng + (end.lng - start.lng) * t + noise
+      })
+    }
+    return points
   },
 
   // 模拟司机位置更新

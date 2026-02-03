@@ -161,9 +161,6 @@
       ></map>
       <!-- 地图操作按钮 -->
       <view class="map-controls">
-        <view class="map-btn" bindtap="locateDriver">
-          <text>📍</text>
-        </view>
         <view class="map-btn" bindtap="zoomIn">
           <text>+</text>
         </view>
