@@ -215,19 +215,27 @@ const addDriverMarkers = (AMap) => {
   })
 }
 
+// 清除所有路线
+const clearRoute = () => {
+  if (polyline) {
+    map.remove(polyline)
+    polyline = null
+  }
+}
+
 // 更新终点标记和路线（使用驾车路线规划）
 const updateEndMarker = async () => {
-  if (!map || !endLng.value || !endLat.value) return
+  if (!map || !window.AMap) return
+  if (!startLng.value || !startLat.value || !endLng.value || !endLat.value) return
   
   const AMap = window.AMap
   
   // 移除旧的终点标记和路线
   if (endMarker) {
     map.remove(endMarker)
+    endMarker = null
   }
-  if (polyline) {
-    map.remove(polyline)
-  }
+  clearRoute()
   
   // 添加终点标记
   endMarker = new AMap.Marker({
@@ -241,6 +249,36 @@ const updateEndMarker = async () => {
   })
   map.add(endMarker)
   
+  // 保存当前的起终点坐标，防止异步回调时坐标已变化
+  const currentStartLng = startLng.value
+  const currentStartLat = startLat.value
+  const currentEndLng = endLng.value
+  const currentEndLat = endLat.value
+  
+  // 绘制路线的函数
+  const drawRoute = (path) => {
+    // 检查坐标是否已变化
+    if (startLng.value !== currentStartLng || startLat.value !== currentStartLat ||
+        endLng.value !== currentEndLng || endLat.value !== currentEndLat) {
+      return // 坐标已变化，不绘制
+    }
+    
+    clearRoute()
+    polyline = new AMap.Polyline({
+      path: path,
+      strokeColor: '#6366f1',
+      strokeWeight: 6,
+      strokeOpacity: 0.9,
+      strokeStyle: 'solid',
+      lineJoin: 'round',
+      lineCap: 'round'
+    })
+    map.add(polyline)
+    
+    // 调整视野
+    map.setFitView([startMarker, endMarker], false, [80, 80, 200, 80])
+  }
+  
   // 使用驾车路线规划获取真实路线
   try {
     await new Promise((resolve) => {
@@ -252,8 +290,8 @@ const updateEndMarker = async () => {
     })
     
     driving.search(
-      new AMap.LngLat(startLng.value, startLat.value),
-      new AMap.LngLat(endLng.value, endLat.value),
+      new AMap.LngLat(currentStartLng, currentStartLat),
+      new AMap.LngLat(currentEndLng, currentEndLat),
       (status, result) => {
         let path = []
         
@@ -265,57 +303,37 @@ const updateEndMarker = async () => {
               path.push([p.lng, p.lat])
             })
           })
+          console.log('驾车路线规划成功，路径点数:', path.length)
         } else {
           // 路线规划失败，使用直线
-          console.warn('驾车路线规划失败，使用直线')
+          console.warn('驾车路线规划失败:', status, result)
           path = [
-            [startLng.value, startLat.value],
-            [endLng.value, endLat.value]
+            [currentStartLng, currentStartLat],
+            [currentEndLng, currentEndLat]
           ]
         }
         
-        // 绘制路线
-        polyline = new AMap.Polyline({
-          path: path,
-          strokeColor: '#6366f1',
-          strokeWeight: 6,
-          strokeOpacity: 0.8,
-          strokeStyle: 'solid',
-          lineJoin: 'round',
-          lineCap: 'round'
-        })
-        map.add(polyline)
-        
-        // 调整视野
-        map.setFitView([startMarker, endMarker], false, [60, 60, 60, 60])
+        drawRoute(path)
       }
     )
   } catch (error) {
-    console.error('路线规划失败:', error)
+    console.error('路线规划插件加载失败:', error)
     // 失败时使用直线
-    polyline = new AMap.Polyline({
-      path: [
-        [startLng.value, startLat.value],
-        [endLng.value, endLat.value]
-      ],
-      strokeColor: '#6366f1',
-      strokeWeight: 6,
-      strokeOpacity: 0.8,
-      strokeStyle: 'solid',
-      lineJoin: 'round',
-      lineCap: 'round'
-    })
-    map.add(polyline)
-    map.setFitView([startMarker, endMarker], false, [60, 60, 60, 60])
+    drawRoute([
+      [currentStartLng, currentStartLat],
+      [currentEndLng, currentEndLat]
+    ])
   }
 }
 
-// 监听终点变化
+// 监听终点变化（仅用于快捷选择等场景）
 watch([endLng, endLat], () => {
-  if (endLng.value && endLat.value) {
+  if (endLng.value && endLat.value && startLng.value && startLat.value) {
+    // 只有当已经有起点时才自动更新路线
+    // selectPlace 中已手动调用，这里用于快捷地点等场景
     updateEndMarker()
   }
-})
+}, { flush: 'post' })
 
 const places = [
   { name: '湛江火车站', address: '霞山区解放西路', lng: 110.3916, lat: 21.1968 },
@@ -360,19 +378,20 @@ const selectPlace = (place) => {
     startLat.value = place.lat
     // 更新起点标记
     updateStartMarker()
+    // 如果已有终点，重新计算路线
+    if (endAddress.value && endLng.value && endLat.value) {
+      calculateFare()
+      updateEndMarker()
+    }
   } else {
     endAddress.value = place.name
     endLng.value = place.lng
     endLat.value = place.lat
+    // 计算费用，路线更新由 watch 触发
+    calculateFare()
   }
   showLocationModal.value = false
   searchKeyword.value = ''
-  
-  // 如果起点和终点都有，计算费用和绘制路线
-  if (startAddress.value && endAddress.value) {
-    calculateFare()
-    updateEndMarker()
-  }
 }
 
 // 更新起点标记
@@ -381,11 +400,21 @@ const updateStartMarker = () => {
   
   const AMap = window.AMap
   
+  // 更新起点标记位置
   if (startMarker) {
     startMarker.setPosition([startLng.value, startLat.value])
+  } else {
+    // 如果起点标记不存在，创建一个
+    startMarker = new AMap.Marker({
+      position: [startLng.value, startLat.value],
+      content: `<div class="custom-marker start-marker">
+        <div class="marker-dot"></div>
+        <div class="marker-label">上车点</div>
+      </div>`,
+      offset: new AMap.Pixel(-15, -15)
+    })
+    map.add(startMarker)
   }
-  
-  map.setCenter([startLng.value, startLat.value])
 }
 
 const calculateFare = () => {
