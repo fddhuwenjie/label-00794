@@ -320,6 +320,10 @@ const loadAMap = () => {
   })
 }
 
+// 驾车路线数据
+let drivingPath = []
+let tripPath = []
+
 // 初始化地图
 const initMap = async () => {
   try {
@@ -355,18 +359,8 @@ const initMap = async () => {
     })
     map.add(endMarker)
     
-    // 绘制全程路线（虚线）
-    routeLine = new AMap.Polyline({
-      path: [
-        [startPos.lng, startPos.lat],
-        [endPos.lng, endPos.lat]
-      ],
-      strokeColor: '#94a3b8',
-      strokeWeight: 4,
-      strokeStyle: 'dashed',
-      strokeDasharray: [10, 5]
-    })
-    map.add(routeLine)
+    // 使用高德驾车路线规划获取真实路线
+    await loadDrivingRoutes(AMap)
     
     // 调整视野显示所有标记
     map.setFitView([startMarker, endMarker], false, [80, 80, 80, 80])
@@ -376,6 +370,65 @@ const initMap = async () => {
     console.error('地图初始化失败:', error)
     mapLoading.value = false
   }
+}
+
+// 加载驾车路线
+const loadDrivingRoutes = async (AMap) => {
+  // 加载驾车插件
+  await new Promise((resolve) => {
+    AMap.plugin('AMap.Driving', resolve)
+  })
+  
+  const driving = new AMap.Driving({
+    policy: AMap.DrivingPolicy.LEAST_TIME
+  })
+  
+  // 获取司机到上车点的路线
+  drivingPath = await getDrivingPath(driving, AMap, driverInitPos, startPos)
+  
+  // 获取上车点到目的地的路线
+  tripPath = await getDrivingPath(driving, AMap, startPos, endPos)
+  
+  // 绘制全程路线预览（虚线）
+  if (tripPath.length > 0) {
+    routeLine = new AMap.Polyline({
+      path: tripPath,
+      strokeColor: '#94a3b8',
+      strokeWeight: 4,
+      strokeStyle: 'dashed',
+      strokeDasharray: [10, 5]
+    })
+    map.add(routeLine)
+  }
+}
+
+// 获取驾车路线路径点
+const getDrivingPath = (driving, AMap, from, to) => {
+  return new Promise((resolve) => {
+    driving.search(
+      new AMap.LngLat(from.lng, from.lat),
+      new AMap.LngLat(to.lng, to.lat),
+      (status, result) => {
+        if (status === 'complete' && result.routes && result.routes.length > 0) {
+          const route = result.routes[0]
+          const path = []
+          route.steps.forEach(step => {
+            step.path.forEach(p => {
+              path.push([p.lng, p.lat])
+            })
+          })
+          resolve(path)
+        } else {
+          // 路线规划失败，使用直线路径
+          console.warn('驾车路线规划失败，使用直线路径')
+          resolve([
+            [from.lng, from.lat],
+            [to.lng, to.lat]
+          ])
+        }
+      }
+    )
+  })
 }
 
 // 添加/更新司机标记
@@ -426,23 +479,31 @@ let driverPath = []
 let pathIndex = 0
 let moveTimer = null
 
-// 生成从A到B的路径点
-const generatePath = (from, to, steps = 20) => {
-  const path = []
-  for (let i = 0; i <= steps; i++) {
-    path.push({
-      lng: from.lng + (to.lng - from.lng) * (i / steps),
-      lat: from.lat + (to.lat - from.lat) * (i / steps)
-    })
-  }
-  return path
+// 将高德路径转换为对象格式
+const convertPathToObjects = (path) => {
+  return path.map(p => {
+    if (Array.isArray(p)) {
+      return { lng: p[0], lat: p[1] }
+    }
+    return { lng: p.lng, lat: p.lat }
+  })
 }
 
-// 开始司机移动动画（从当前位置到上车点）
+// 开始司机移动动画（从当前位置到上车点）- 使用真实驾车路线
 const startDriverToPickup = () => {
-  driverPath = generatePath(driverInitPos, startPos, 15)
+  // 使用驾车路线规划的路径，如果没有则使用直线
+  const pathPoints = drivingPath.length > 0 
+    ? convertPathToObjects(drivingPath)
+    : [{ ...driverInitPos }, { ...startPos }]
+  
+  // 对路径进行采样，控制动画点数
+  const sampledPath = samplePath(pathPoints, 20)
+  driverPath = sampledPath
   pathIndex = 0
-  updateDriverMarker(driverPath[0])
+  
+  if (driverPath.length > 0) {
+    updateDriverMarker(driverPath[0])
+  }
   
   moveTimer = setInterval(() => {
     if (pathIndex < driverPath.length - 1) {
@@ -451,14 +512,14 @@ const startDriverToPickup = () => {
       currentDriverPos.value = pos
       updateDriverMarker(pos)
       updateTraveledPath(driverPath.slice(0, pathIndex + 1))
-      eta.value = Math.max(1, Math.ceil((driverPath.length - pathIndex) / 3))
+      eta.value = Math.max(1, Math.ceil((driverPath.length - pathIndex) / 4))
     } else {
       clearInterval(moveTimer)
     }
-  }, 800)
+  }, 600)
 }
 
-// 开始行程（从上车点到目的地）
+// 开始行程（从上车点到目的地）- 使用真实驾车路线
 const startTripToDestination = () => {
   // 清除之前的路径
   if (traveledLine) {
@@ -466,8 +527,19 @@ const startTripToDestination = () => {
     traveledLine = null
   }
   
-  driverPath = generatePath(startPos, endPos, 25)
+  // 使用驾车路线规划的路径
+  const pathPoints = tripPath.length > 0 
+    ? convertPathToObjects(tripPath)
+    : [{ ...startPos }, { ...endPos }]
+  
+  // 对路径进行采样
+  const sampledPath = samplePath(pathPoints, 30)
+  driverPath = sampledPath
   pathIndex = 0
+  traveledDistance.value = 0
+  
+  // 计算总距离
+  const totalDistance = calculatePathDistance(pathPoints)
   
   moveTimer = setInterval(() => {
     if (pathIndex < driverPath.length - 1) {
@@ -476,11 +548,54 @@ const startTripToDestination = () => {
       currentDriverPos.value = pos
       updateDriverMarker(pos)
       updateTraveledPath(driverPath.slice(0, pathIndex + 1))
-      traveledDistance.value = (pathIndex * 0.25).toFixed(1)
+      // 根据进度计算已行驶距离
+      traveledDistance.value = ((pathIndex / driverPath.length) * totalDistance).toFixed(1)
     } else {
       clearInterval(moveTimer)
     }
-  }, 600)
+  }, 500)
+}
+
+// 对路径进行等距采样
+const samplePath = (path, targetPoints) => {
+  if (path.length <= targetPoints) return path
+  
+  const result = []
+  const step = (path.length - 1) / (targetPoints - 1)
+  
+  for (let i = 0; i < targetPoints; i++) {
+    const index = Math.min(Math.floor(i * step), path.length - 1)
+    result.push(path[index])
+  }
+  
+  // 确保最后一个点是路径终点
+  result[result.length - 1] = path[path.length - 1]
+  
+  return result
+}
+
+// 计算路径总距离（公里）
+const calculatePathDistance = (path) => {
+  let distance = 0
+  for (let i = 1; i < path.length; i++) {
+    distance += haversineDistance(
+      path[i - 1].lat, path[i - 1].lng,
+      path[i].lat, path[i].lng
+    )
+  }
+  return distance
+}
+
+// Haversine公式计算两点距离
+const haversineDistance = (lat1, lon1, lat2, lon2) => {
+  const R = 6371 // 地球半径（公里）
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLon = (lon2 - lon1) * Math.PI / 180
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2)
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  return R * c
 }
 
 // 停止移动
