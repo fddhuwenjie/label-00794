@@ -375,11 +375,44 @@ docker-compose down -v && docker-compose up -d
 
 ## 司机小程序配置
 
-1. 下载安装 [微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)
-2. 导入项目：选择 `frontend-mp` 文件夹
-3. 开启设置："详情" → "本地设置" → 勾选"不校验合法域名"
-4. 确认 `app.js` 中 `baseUrl` 为 `http://localhost:8080/api`
-5. 点击"编译"运行小程序
+### 1. 安装开发工具
+下载安装 [微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)
+
+### 2. 导入项目
+选择 `frontend-mp` 文件夹导入
+
+### 3. ⚠️ 配置后端地址（重要）
+
+打开 `frontend-mp/config.js`，修改 `API_BASE_URL` 为你电脑的局域网 IP：
+
+```javascript
+module.exports = {
+  // ============ 请修改这里的 IP 地址 ============
+  API_BASE_URL: 'http://你的IP地址:8080/api',
+  // =============================================
+}
+```
+
+**获取本机 IP 地址：**
+```bash
+# Mac/Linux
+ifconfig | grep "inet " | grep -v 127.0.0.1
+
+# Windows
+ipconfig
+# 查看 "IPv4 地址"
+```
+
+> ⚠️ **注意**：小程序无法访问 `localhost`，必须使用局域网 IP，且手机和电脑需在同一网络。
+
+### 4. 开启开发设置
+在微信开发者工具中：
+- 点击右上角 **"详情"**
+- 选择 **"本地设置"** 标签
+- 勾选 **☑️ 不校验合法域名、web-view(业务域名)、TLS版本以及HTTPS证书**
+
+### 5. 编译运行
+点击"编译"按钮运行小程序
 
 ---
 

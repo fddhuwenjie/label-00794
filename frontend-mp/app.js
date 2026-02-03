@@ -1,11 +1,13 @@
+const config = require('./config')
+
 App({
   globalData: {
     userInfo: null,
     driverInfo: null,
     token: '',
-    // 开发环境使用本机IP地址，localhost在小程序中无法访问
-    // 请将下面的IP改为您电脑的局域网IP
-    baseUrl: 'http://192.168.31.10:8080/api'
+    driverId: null,
+    // 从配置文件读取，修改 config.js 中的 API_BASE_URL 即可
+    baseUrl: config.API_BASE_URL
   },
 
   onLaunch() {

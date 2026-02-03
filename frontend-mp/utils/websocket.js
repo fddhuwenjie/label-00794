@@ -12,20 +12,16 @@ const listeners = {}
 let userId = null
 let pingTimer = null
 
+const config = require('../config')
+
 /**
  * 连接WebSocket
  */
 function connect(uid) {
   userId = uid || 'driver_' + Date.now()
   
-  // 获取后端WebSocket地址
-  const app = getApp()
-  let baseUrl = app.globalData.baseUrl || 'http://localhost:8080'
-  
-  // 将http替换为ws
-  let wsUrl = baseUrl.replace('http://', 'ws://').replace('https://', 'wss://')
-  // 路径是 /api/ws/order
-  wsUrl = wsUrl.replace('/api', '') + '/api/ws/order'
+  // 从配置文件获取 WebSocket 地址
+  const wsUrl = config.WS_URL
   
   console.log('正在连接WebSocket:', wsUrl)
   
