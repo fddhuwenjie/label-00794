@@ -6,43 +6,10 @@
       <span>{{ wsConnected ? '实时连接中' : '连接中...' }}</span>
     </div>
 
-    <!-- 地图区域 -->
+    <!-- 高德地图区域 -->
     <div class="map-container">
-      <div class="map-grid"></div>
+      <div id="order-map" class="amap-box"></div>
       
-      <!-- 起点 -->
-      <div class="map-marker" style="left: 30%; top: 60%;">
-        <div class="marker-icon start">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="12" r="8"/>
-          </svg>
-        </div>
-        <span class="marker-label">上车点</span>
-      </div>
-      
-      <!-- 终点 -->
-      <div class="map-marker" style="left: 70%; top: 25%;">
-        <div class="marker-icon end">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-          </svg>
-        </div>
-        <span class="marker-label">目的地</span>
-      </div>
-
-      <!-- 司机位置（只有接单后才显示） -->
-      <div 
-        v-if="showDriver" 
-        class="map-marker driver-marker"
-        :style="driverPosition"
-      >
-        <div class="marker-icon driver">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99z"/>
-          </svg>
-        </div>
-      </div>
-
       <!-- 等待接单动画 -->
       <div v-if="order.status === 'PENDING'" class="waiting-overlay">
         <div class="pulse-ring"></div>
@@ -52,6 +19,11 @@
             <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99z"/>
           </svg>
         </div>
+      </div>
+      
+      <!-- 地图加载中 -->
+      <div v-if="mapLoading" class="map-loading-overlay">
+        <div class="loading-spinner"></div>
       </div>
     </div>
 
@@ -306,7 +278,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showConfirmDialog } from 'vant'
 import wsClient from '@/utils/websocket'
@@ -314,6 +286,210 @@ import { orderApi } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
+
+// 高德地图相关
+const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+let map = null
+let startMarker = null
+let endMarker = null
+let driverMarker = null
+let routeLine = null
+let traveledLine = null
+const mapLoading = ref(true)
+
+// 坐标点定义（湛江地区）
+const startPos = { lng: 110.3600, lat: 21.2000 }  // 上车点
+const endPos = { lng: 110.3916, lat: 21.1968 }    // 目的地（湛江火车站）
+const driverInitPos = { lng: 110.3750, lat: 21.2150 } // 司机初始位置
+
+// 当前司机位置
+const currentDriverPos = ref({ ...driverInitPos })
+
+// 加载高德地图
+const loadAMap = () => {
+  return new Promise((resolve, reject) => {
+    if (window.AMap) {
+      resolve(window.AMap)
+      return
+    }
+    const script = document.createElement('script')
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${AMAP_KEY}`
+    script.onload = () => resolve(window.AMap)
+    script.onerror = reject
+    document.head.appendChild(script)
+  })
+}
+
+// 初始化地图
+const initMap = async () => {
+  try {
+    const AMap = await loadAMap()
+    
+    map = new AMap.Map('order-map', {
+      zoom: 14,
+      center: [startPos.lng, startPos.lat],
+      mapStyle: 'amap://styles/light'
+    })
+    
+    // 添加上车点标记
+    startMarker = new AMap.Marker({
+      position: [startPos.lng, startPos.lat],
+      content: `<div class="custom-marker start-marker">
+        <div class="marker-dot start"></div>
+        <div class="marker-label">上车点</div>
+      </div>`,
+      offset: new AMap.Pixel(-15, -30)
+    })
+    map.add(startMarker)
+    
+    // 添加目的地标记
+    endMarker = new AMap.Marker({
+      position: [endPos.lng, endPos.lat],
+      content: `<div class="custom-marker end-marker">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="#10b981">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
+        <div class="marker-label">目的地</div>
+      </div>`,
+      offset: new AMap.Pixel(-16, -45)
+    })
+    map.add(endMarker)
+    
+    // 绘制全程路线（虚线）
+    routeLine = new AMap.Polyline({
+      path: [
+        [startPos.lng, startPos.lat],
+        [endPos.lng, endPos.lat]
+      ],
+      strokeColor: '#94a3b8',
+      strokeWeight: 4,
+      strokeStyle: 'dashed',
+      strokeDasharray: [10, 5]
+    })
+    map.add(routeLine)
+    
+    // 调整视野显示所有标记
+    map.setFitView([startMarker, endMarker], false, [80, 80, 80, 80])
+    
+    mapLoading.value = false
+  } catch (error) {
+    console.error('地图初始化失败:', error)
+    mapLoading.value = false
+  }
+}
+
+// 添加/更新司机标记
+const updateDriverMarker = (pos) => {
+  if (!map || !window.AMap) return
+  
+  const AMap = window.AMap
+  
+  if (driverMarker) {
+    driverMarker.setPosition([pos.lng, pos.lat])
+  } else {
+    driverMarker = new AMap.Marker({
+      position: [pos.lng, pos.lat],
+      content: `<div class="driver-car-marker">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="#f59e0b">
+          <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99z"/>
+        </svg>
+      </div>`,
+      offset: new AMap.Pixel(-16, -16)
+    })
+    map.add(driverMarker)
+  }
+}
+
+// 更新已行驶路线（实线）
+const updateTraveledPath = (path) => {
+  if (!map || !window.AMap || path.length < 2) return
+  
+  const AMap = window.AMap
+  
+  if (traveledLine) {
+    map.remove(traveledLine)
+  }
+  
+  traveledLine = new AMap.Polyline({
+    path: path.map(p => [p.lng, p.lat]),
+    strokeColor: '#6366f1',
+    strokeWeight: 6,
+    strokeOpacity: 0.9,
+    lineJoin: 'round',
+    lineCap: 'round'
+  })
+  map.add(traveledLine)
+}
+
+// 模拟司机行驶路径
+let driverPath = []
+let pathIndex = 0
+let moveTimer = null
+
+// 生成从A到B的路径点
+const generatePath = (from, to, steps = 20) => {
+  const path = []
+  for (let i = 0; i <= steps; i++) {
+    path.push({
+      lng: from.lng + (to.lng - from.lng) * (i / steps),
+      lat: from.lat + (to.lat - from.lat) * (i / steps)
+    })
+  }
+  return path
+}
+
+// 开始司机移动动画（从当前位置到上车点）
+const startDriverToPickup = () => {
+  driverPath = generatePath(driverInitPos, startPos, 15)
+  pathIndex = 0
+  updateDriverMarker(driverPath[0])
+  
+  moveTimer = setInterval(() => {
+    if (pathIndex < driverPath.length - 1) {
+      pathIndex++
+      const pos = driverPath[pathIndex]
+      currentDriverPos.value = pos
+      updateDriverMarker(pos)
+      updateTraveledPath(driverPath.slice(0, pathIndex + 1))
+      eta.value = Math.max(1, Math.ceil((driverPath.length - pathIndex) / 3))
+    } else {
+      clearInterval(moveTimer)
+    }
+  }, 800)
+}
+
+// 开始行程（从上车点到目的地）
+const startTripToDestination = () => {
+  // 清除之前的路径
+  if (traveledLine) {
+    map.remove(traveledLine)
+    traveledLine = null
+  }
+  
+  driverPath = generatePath(startPos, endPos, 25)
+  pathIndex = 0
+  
+  moveTimer = setInterval(() => {
+    if (pathIndex < driverPath.length - 1) {
+      pathIndex++
+      const pos = driverPath[pathIndex]
+      currentDriverPos.value = pos
+      updateDriverMarker(pos)
+      updateTraveledPath(driverPath.slice(0, pathIndex + 1))
+      traveledDistance.value = (pathIndex * 0.25).toFixed(1)
+    } else {
+      clearInterval(moveTimer)
+    }
+  }, 600)
+}
+
+// 停止移动
+const stopMovement = () => {
+  if (moveTimer) {
+    clearInterval(moveTimer)
+    moveTimer = null
+  }
+}
 
 // WebSocket连接状态
 const wsConnected = ref(false)
@@ -594,19 +770,25 @@ const handleStatusChange = (newStatus, data = {}) => {
     order.value.driver = data.driver || driverInfo
     order.value.vehicle = data.vehicle || vehicleInfo
     showToast({ message: '司机已接单', type: 'success' })
-    startDriverMovement()
+    // 开始司机向上车点移动的动画
+    startDriverToPickup()
   } else if (newStatus === 'ARRIVED') {
     showToast({ message: '司机已到达上车点', type: 'success' })
-    stopDriverMovement()
-    driverPos.value = { left: 30, top: 60 }
+    stopMovement()
+    // 司机到达上车点
+    currentDriverPos.value = { ...startPos }
+    updateDriverMarker(startPos)
   } else if (newStatus === 'IN_PROGRESS') {
     showToast({ message: '行程已开始', type: 'success' })
-    startTripMovement()
+    // 开始向目的地行驶
+    startTripToDestination()
   } else if (newStatus === 'COMPLETED') {
     order.value.actualFare = '32.00'
     showToast({ message: '已到达目的地', type: 'success' })
-    stopDriverMovement()
-    driverPos.value = { left: 70, top: 25 }
+    stopMovement()
+    // 司机到达目的地
+    currentDriverPos.value = { ...endPos }
+    updateDriverMarker(endPos)
     // 订单完成后自动弹出支付
     setTimeout(() => {
       showPaymentModal.value = true
@@ -614,49 +796,10 @@ const handleStatusChange = (newStatus, data = {}) => {
   }
 }
 
-// 司机向上车点移动
-const startDriverMovement = () => {
-  stopDriverMovement()
-  
-  animationTimer = setInterval(() => {
-    if (driverPos.value.left > 32) {
-      driverPos.value.left -= 1.2
-    }
-    if (driverPos.value.top < 58) {
-      driverPos.value.top += 1.2
-    }
-    
-    const distance = Math.sqrt(
-      Math.pow(driverPos.value.left - 30, 2) + 
-      Math.pow(driverPos.value.top - 60, 2)
-    )
-    eta.value = Math.max(1, Math.ceil(distance / 5))
-  }, 800)
-}
-
-// 行程中向终点移动
-const startTripMovement = () => {
-  stopDriverMovement()
-  driverPos.value = { left: 30, top: 60 }
-  traveledDistance.value = 0
-  
-  animationTimer = setInterval(() => {
-    if (driverPos.value.left < 70) {
-      driverPos.value.left += 1.5
-    }
-    if (driverPos.value.top > 25) {
-      driverPos.value.top -= 1.3
-    }
-    traveledDistance.value = (parseFloat(traveledDistance.value) + 0.2).toFixed(1)
-  }, 600)
-}
-
-const stopDriverMovement = () => {
-  if (animationTimer) {
-    clearInterval(animationTimer)
-    animationTimer = null
-  }
-}
+// 兼容旧代码的函数别名
+const startDriverMovement = startDriverToPickup
+const startTripMovement = startTripToDestination
+const stopDriverMovement = stopMovement
 
 const cancelOrder = async () => {
   try {
@@ -684,13 +827,19 @@ const shareLocation = () => {
 }
 
 onMounted(() => {
+  // 初始化地图
+  initMap()
   // 先加载订单数据，加载成功后会自动设置 WebSocket
   loadOrder()
 })
 
 onUnmounted(() => {
-  stopDriverMovement()
+  stopMovement()
   wsClient.disconnect()
+  if (map) {
+    map.destroy()
+    map = null
+  }
 })
 </script>
 
@@ -732,6 +881,64 @@ onUnmounted(() => {
 .order-detail-page .map-container {
   height: 40vh;
   position: relative;
+}
+
+.amap-box {
+  width: 100%;
+  height: 100%;
+}
+
+.map-loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 自定义地图标记样式 */
+:deep(.custom-marker) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+:deep(.marker-dot) {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+:deep(.marker-dot.start) {
+  background: #6366f1;
+}
+
+:deep(.start-marker .marker-label),
+:deep(.end-marker .marker-label) {
+  margin-top: 6px;
+  padding: 3px 8px;
+  background: #fff;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #475569;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+}
+
+:deep(.driver-car-marker) {
+  background: #fff;
+  border-radius: 50%;
+  padding: 6px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+  animation: driverPulse 2s ease-in-out infinite;
+}
+
+@keyframes driverPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 .marker-label {

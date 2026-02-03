@@ -3,7 +3,7 @@
  * Key: af5d145be44ad1514adcdf818f749d3d
  */
 
-const AMAP_KEY = 'af5d145be44ad1514adcdf818f749d3d'
+const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
 const AMAP_VERSION = '2.0'
 
 // 加载高德地图 JS API

@@ -18,8 +18,18 @@ Page({
     plateNo: '',
     // 自定义弹窗相关
     showOrderModal: false,
-    modalOrder: null
+    modalOrder: null,
+    // 地图相关
+    mapCenter: { lat: 21.2000, lng: 110.3600 },
+    mapScale: 14,
+    mapMarkers: [],
+    mapPolyline: [],
+    driverLocation: { lat: 21.2100, lng: 110.3700 }
   },
+
+  // 地图控制器
+  mapCtx: null,
+  locationTimer: null,
 
   onLoad() {
     // 清理可能存在的英文旧数据
@@ -114,6 +124,12 @@ Page({
     const savedOrder = wx.getStorageSync('current_order')
     if (savedOrder) {
       this.setData({ currentOrder: savedOrder })
+      // 初始化地图并更新显示
+      setTimeout(() => {
+        this.initMap()
+        this.updateMapDisplay()
+        this.simulateDriverMovement()
+      }, 500)
     }
   },
 
@@ -535,5 +551,205 @@ Page({
       'IN_PROGRESS': '行程中'
     }
     return map[status] || status
+  },
+
+  // ==================== 地图相关方法 ====================
+  
+  // 初始化地图
+  initMap() {
+    this.mapCtx = wx.createMapContext('orderMap')
+  },
+
+  // 更新地图标记和路线
+  updateMapDisplay() {
+    const order = this.data.currentOrder
+    if (!order) return
+
+    const startPos = { lat: order.startLat || 21.2000, lng: order.startLng || 110.3600 }
+    const endPos = { lat: order.endLat || 21.1968, lng: order.endLng || 110.3916 }
+    const driverPos = this.data.driverLocation
+
+    // 构建标记点（使用内置标记样式）
+    const markers = [
+      // 司机位置
+      {
+        id: 1,
+        latitude: driverPos.lat,
+        longitude: driverPos.lng,
+        width: 30,
+        height: 30,
+        label: {
+          content: '🚕',
+          color: '#f59e0b',
+          fontSize: 24,
+          anchorX: -12,
+          anchorY: -30
+        },
+        callout: {
+          content: '司机',
+          color: '#f59e0b',
+          fontSize: 12,
+          borderRadius: 6,
+          padding: 6,
+          bgColor: '#fff',
+          display: 'ALWAYS'
+        }
+      },
+      // 上车点
+      {
+        id: 2,
+        latitude: startPos.lat,
+        longitude: startPos.lng,
+        width: 24,
+        height: 24,
+        label: {
+          content: '📍',
+          color: '#6366f1',
+          fontSize: 20,
+          anchorX: -10,
+          anchorY: -25
+        },
+        callout: {
+          content: '上车点',
+          color: '#6366f1',
+          fontSize: 12,
+          borderRadius: 6,
+          padding: 6,
+          bgColor: '#fff',
+          display: 'ALWAYS'
+        }
+      },
+      // 目的地
+      {
+        id: 3,
+        latitude: endPos.lat,
+        longitude: endPos.lng,
+        width: 24,
+        height: 24,
+        label: {
+          content: '🏁',
+          color: '#10b981',
+          fontSize: 20,
+          anchorX: -10,
+          anchorY: -25
+        },
+        callout: {
+          content: '目的地',
+          color: '#10b981',
+          fontSize: 12,
+          borderRadius: 6,
+          padding: 6,
+          bgColor: '#fff',
+          display: 'ALWAYS'
+        }
+      }
+    ]
+
+    // 构建路线
+    let polyline = []
+    
+    if (order.status === 'ACCEPTED') {
+      // 司机前往上车点
+      polyline = [{
+        points: [
+          { latitude: driverPos.lat, longitude: driverPos.lng },
+          { latitude: startPos.lat, longitude: startPos.lng }
+        ],
+        color: '#6366f1',
+        width: 6,
+        dottedLine: false,
+        arrowLine: true
+      }]
+    } else if (order.status === 'IN_PROGRESS') {
+      // 行驶中，从上车点到目的地
+      polyline = [{
+        points: [
+          { latitude: driverPos.lat, longitude: driverPos.lng },
+          { latitude: endPos.lat, longitude: endPos.lng }
+        ],
+        color: '#10b981',
+        width: 6,
+        dottedLine: false,
+        arrowLine: true
+      }]
+    }
+
+    // 计算地图中心点
+    const centerLat = (driverPos.lat + startPos.lat) / 2
+    const centerLng = (driverPos.lng + startPos.lng) / 2
+
+    this.setData({
+      mapMarkers: markers,
+      mapPolyline: polyline,
+      mapCenter: { lat: centerLat, lng: centerLng }
+    })
+  },
+
+  // 模拟司机位置更新
+  simulateDriverMovement() {
+    const order = this.data.currentOrder
+    if (!order) return
+
+    const self = this
+    const startPos = { lat: order.startLat || 21.2000, lng: order.startLng || 110.3600 }
+    const endPos = { lat: order.endLat || 21.1968, lng: order.endLng || 110.3916 }
+    
+    // 根据状态确定目标位置
+    let targetPos = startPos
+    if (order.status === 'IN_PROGRESS') {
+      targetPos = endPos
+    }
+
+    // 清除之前的定时器
+    if (this.movementTimer) {
+      clearInterval(this.movementTimer)
+    }
+
+    // 模拟移动
+    this.movementTimer = setInterval(() => {
+      const current = self.data.driverLocation
+      const dx = (targetPos.lng - current.lng) * 0.1
+      const dy = (targetPos.lat - current.lat) * 0.1
+
+      // 判断是否到达
+      const distance = Math.sqrt(dx * dx + dy * dy)
+      if (distance < 0.0005) {
+        clearInterval(self.movementTimer)
+        return
+      }
+
+      // 更新位置
+      self.setData({
+        driverLocation: {
+          lat: current.lat + dy,
+          lng: current.lng + dx
+        }
+      })
+
+      // 更新地图显示
+      self.updateMapDisplay()
+    }, 1000)
+  },
+
+  // 定位到司机位置
+  locateDriver() {
+    if (this.mapCtx) {
+      this.mapCtx.moveToLocation({
+        latitude: this.data.driverLocation.lat,
+        longitude: this.data.driverLocation.lng
+      })
+    }
+  },
+
+  // 放大地图
+  zoomIn() {
+    const scale = Math.min(this.data.mapScale + 1, 20)
+    this.setData({ mapScale: scale })
+  },
+
+  // 缩小地图
+  zoomOut() {
+    const scale = Math.max(this.data.mapScale - 1, 5)
+    this.setData({ mapScale: scale })
   }
 })

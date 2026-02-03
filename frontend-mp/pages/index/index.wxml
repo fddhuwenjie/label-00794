@@ -145,6 +145,34 @@
 
   <!-- 当前订单 - 全新设计 -->
   <view wx:if="{{ currentOrder }}" class="order-card-wrapper">
+    <!-- 地图区域 -->
+    <view class="map-section">
+      <map 
+        id="orderMap"
+        class="order-map"
+        latitude="{{ mapCenter.lat }}"
+        longitude="{{ mapCenter.lng }}"
+        scale="{{ mapScale }}"
+        markers="{{ mapMarkers }}"
+        polyline="{{ mapPolyline }}"
+        show-location="{{ true }}"
+        enable-zoom="{{ true }}"
+        enable-scroll="{{ true }}"
+      ></map>
+      <!-- 地图操作按钮 -->
+      <view class="map-controls">
+        <view class="map-btn" bindtap="locateDriver">
+          <text>📍</text>
+        </view>
+        <view class="map-btn" bindtap="zoomIn">
+          <text>+</text>
+        </view>
+        <view class="map-btn" bindtap="zoomOut">
+          <text>-</text>
+        </view>
+      </view>
+    </view>
+    
     <!-- 顶部渐变背景区域 -->
     <view class="order-top-section">
       <!-- 状态标签 -->

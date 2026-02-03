@@ -138,7 +138,7 @@ let startMarker = null
 let endMarker = null
 let driverMarkers = []
 let polyline = null
-const AMAP_KEY = 'af5d145be44ad1514adcdf818f749d3d'
+const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
 
 // 加载高德地图
 const loadAMap = () => {
@@ -396,9 +396,12 @@ onUnmounted(() => {
 }
 
 .map-container {
-  position: relative;
-  height: 45vh;
-  min-height: 300px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
 }
 
 .amap-box {
