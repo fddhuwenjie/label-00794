@@ -569,78 +569,69 @@ Page({
     const endPos = { lat: order.endLat || 21.1968, lng: order.endLng || 110.3916 }
     const driverPos = this.data.driverLocation
 
-    // 构建标记点（使用内置标记样式）
+    // 构建标记点（使用 callout 显示文字信息）
     const markers = [
-      // 司机位置
+      // 司机位置 - 黄色背景
       {
         id: 1,
         latitude: driverPos.lat,
         longitude: driverPos.lng,
-        width: 30,
-        height: 30,
-        label: {
-          content: '🚕',
-          color: '#f59e0b',
-          fontSize: 24,
-          anchorX: -12,
-          anchorY: -30
-        },
+        width: 40,
+        height: 40,
         callout: {
-          content: '司机',
-          color: '#f59e0b',
-          fontSize: 12,
-          borderRadius: 6,
-          padding: 6,
-          bgColor: '#fff',
-          display: 'ALWAYS'
+          content: '🚕 司机',
+          color: '#92400e',
+          fontSize: 14,
+          fontWeight: 'bold',
+          borderRadius: 20,
+          padding: 10,
+          bgColor: '#fef3c7',
+          borderColor: '#f59e0b',
+          borderWidth: 2,
+          display: 'ALWAYS',
+          textAlign: 'center'
         }
       },
-      // 上车点
+      // 上车点 - 蓝色背景
       {
         id: 2,
         latitude: startPos.lat,
         longitude: startPos.lng,
-        width: 24,
-        height: 24,
-        label: {
-          content: '📍',
-          color: '#6366f1',
-          fontSize: 20,
-          anchorX: -10,
-          anchorY: -25
-        },
+        width: 30,
+        height: 30,
         callout: {
-          content: '上车点',
-          color: '#6366f1',
-          fontSize: 12,
-          borderRadius: 6,
-          padding: 6,
-          bgColor: '#fff',
-          display: 'ALWAYS'
+          content: '📍 上车点',
+          color: '#4338ca',
+          fontSize: 13,
+          fontWeight: 'bold',
+          borderRadius: 16,
+          padding: 8,
+          bgColor: '#e0e7ff',
+          borderColor: '#6366f1',
+          borderWidth: 2,
+          display: 'ALWAYS',
+          textAlign: 'center'
         }
       },
-      // 目的地
+      // 目的地 - 红色背景
       {
         id: 3,
         latitude: endPos.lat,
         longitude: endPos.lng,
-        width: 24,
-        height: 24,
-        label: {
-          content: '🏁',
-          color: '#10b981',
-          fontSize: 20,
-          anchorX: -10,
-          anchorY: -25
-        },
+        width: 30,
+        height: 30,
         callout: {
-          content: '目的地',
-          color: '#10b981',
-          fontSize: 12,
-          borderRadius: 6,
-          padding: 6,
-          bgColor: '#fff',
-          display: 'ALWAYS'
+          content: '🏁 目的地',
+          color: '#b91c1c',
+          fontSize: 13,
+          fontWeight: 'bold',
+          borderRadius: 16,
+          padding: 8,
+          bgColor: '#fee2e2',
+          borderColor: '#ef4444',
+          borderWidth: 2,
+          display: 'ALWAYS',
+          textAlign: 'center'
         }
       }
     ]

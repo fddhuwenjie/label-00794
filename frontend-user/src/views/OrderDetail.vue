@@ -78,18 +78,24 @@
       <!-- 路线信息 -->
       <div class="route-info">
         <div class="route-point start">
-          <div class="route-dot"></div>
+          <div class="route-marker">
+            <div class="route-dot start-dot"></div>
+          </div>
           <div class="route-content">
-            <div class="label">上车点</div>
-            <div class="address">{{ order.startAddress }}</div>
+            <div class="route-label">上车点</div>
+            <div class="route-address">{{ order.startAddress }}</div>
           </div>
         </div>
-        <div class="route-line"></div>
+        <div class="route-connector">
+          <div class="connector-line"></div>
+        </div>
         <div class="route-point end">
-          <div class="route-dot"></div>
+          <div class="route-marker">
+            <div class="route-dot end-dot"></div>
+          </div>
           <div class="route-content">
-            <div class="label">目的地</div>
-            <div class="address">{{ order.endAddress }}</div>
+            <div class="route-label">目的地</div>
+            <div class="route-address">{{ order.endAddress }}</div>
           </div>
         </div>
       </div>
@@ -1288,49 +1294,71 @@ onUnmounted(() => {
   background: #f8fafc;
   border-radius: 14px;
   margin-bottom: 16px;
-  position: relative;
 }
 
 .route-point {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
 }
 
-.route-point.start .route-dot {
-  background: #22c55e;
-}
-
-.route-point.end .route-dot {
-  background: #ef4444;
-}
-
-.route-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  margin-top: 4px;
+.route-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20px;
   flex-shrink: 0;
 }
 
-.route-line {
-  width: 2px;
-  height: 20px;
-  background: #e2e8f0;
-  margin-left: 5px;
-  margin: 8px 0 8px 5px;
+.route-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid;
+  box-sizing: border-box;
 }
 
-.route-content .label {
+.start-dot {
+  background: #22c55e;
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+.end-dot {
+  background: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.route-connector {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+  margin-left: 3px;
+  width: 20px;
+}
+
+.connector-line {
+  width: 2px;
+  height: 24px;
+  background: linear-gradient(to bottom, #22c55e, #ef4444);
+  border-radius: 1px;
+}
+
+.route-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.route-label {
   font-size: 12px;
   color: #94a3b8;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
-.route-content .address {
-  font-size: 14px;
+.route-address {
+  font-size: 15px;
   color: #1e293b;
   font-weight: 500;
+  line-height: 1.4;
 }
 
 /* 费用信息 */
