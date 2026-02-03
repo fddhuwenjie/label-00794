@@ -174,9 +174,7 @@
             @click="paymentMethod = 'wechat'"
           >
             <div class="method-icon wechat">
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M9.5 4C5.36 4 2 6.69 2 10c0 1.89 1.08 3.56 2.78 4.66L4 17l2.5-1.5c.89.31 1.87.5 2.91.5.19 0 .38-.01.56-.02C9.98 15.65 10 15.33 10 15c0-3.31 3.13-6 7-6 .19 0 .38.01.56.02C17.06 5.84 13.64 4 9.5 4zM6.5 9.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm5 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM22 15c0-2.76-2.91-5-6.5-5S9 12.24 9 15s2.91 5 6.5 5c.67 0 1.31-.08 1.91-.23L20 21l-.62-2.17C21.14 17.77 22 16.47 22 15zm-8.5-1c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm4 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
-              </svg>
+              <span class="icon-text">微信</span>
             </div>
             <span class="method-name">微信支付</span>
             <div class="method-check" v-if="paymentMethod === 'wechat'">✓</div>
@@ -187,9 +185,7 @@
             @click="paymentMethod = 'alipay'"
           >
             <div class="method-icon alipay">
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3.3 10.34c-.72-.28-1.52-.59-2.37-.94.49-.93.87-1.96 1.09-3.04h-2.6V8.18h3.24V7.14H11.6V5.82h-1.57v1.32H6.76v1.04h3.27v1.18H7.16v1.04h5.37c-.17.63-.42 1.24-.73 1.8-.73-.27-1.3-.45-1.61-.52-1.35-.31-2.6.06-3.17.98-.54.87-.24 2.04.83 2.59 1.08.56 2.37.24 3.1-.62.6-.71.96-1.41 1.42-2.15.62.23 1.27.49 1.96.77v2.3c-.46.25-.82.48-1.08.72-.66.61-.99 1.35-.99 2.2 0 .88.42 1.47 1.26 1.77.46.16.93.22 1.41.17l.01-.01c.34-.03.68-.11.99-.22v.06c.32-.11.62-.26.89-.44.35-.23.64-.54.85-.89.21-.36.32-.76.32-1.17 0-.91-.5-1.5-1.51-1.77-.1-.03-.21-.05-.32-.07.02-.01.03-.01.05-.02.35-.17.69-.36 1.03-.55.3-.17.59-.35.88-.53.6.24 1.08.47 1.46.68v-2.49c-.36-.18-.79-.38-1.3-.62zm-6.24 2.65c-.42.51-1.04.62-1.58.24-.53-.37-.6-.97-.19-1.38.4-.39.99-.41 1.54-.07.33.21.59.54.63.91.01.11 0 .21-.04.3h.01c-.1.01-.24-.01-.37 0z"/>
-              </svg>
+              <span class="icon-text">支付宝</span>
             </div>
             <span class="method-name">支付宝</span>
             <div class="method-check" v-if="paymentMethod === 'alipay'">✓</div>
@@ -1525,28 +1521,28 @@ onUnmounted(() => {
 }
 
 .method-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-right: 14px;
+  flex-shrink: 0;
 }
 
-.method-icon svg {
-  width: 24px;
-  height: 24px;
+.method-icon .icon-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
 }
 
 .method-icon.wechat {
-  background: #07c160;
-  color: #fff;
+  background: linear-gradient(135deg, #07c160 0%, #00a650 100%);
 }
 
 .method-icon.alipay {
-  background: #1677ff;
-  color: #fff;
+  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
 }
 
 .method-name {

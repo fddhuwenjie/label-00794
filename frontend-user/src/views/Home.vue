@@ -217,7 +217,7 @@ const addDriverMarkers = (AMap) => {
 
 // 清除所有路线
 const clearRoute = () => {
-  if (polyline) {
+  if (polyline && map) {
     map.remove(polyline)
     polyline = null
   }
@@ -257,6 +257,9 @@ const updateEndMarker = async () => {
   
   // 绘制路线的函数
   const drawRoute = (path) => {
+    // 检查 map 是否存在
+    if (!map || !window.AMap) return
+    
     // 检查坐标是否已变化
     if (startLng.value !== currentStartLng || startLat.value !== currentStartLat ||
         endLng.value !== currentEndLng || endLat.value !== currentEndLat) {
@@ -276,7 +279,9 @@ const updateEndMarker = async () => {
     map.add(polyline)
     
     // 调整视野
-    map.setFitView([startMarker, endMarker], false, [80, 80, 200, 80])
+    if (startMarker && endMarker) {
+      map.setFitView([startMarker, endMarker], false, [80, 80, 200, 80])
+    }
   }
   
   // 使用驾车路线规划获取真实路线
