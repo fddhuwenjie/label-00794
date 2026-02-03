@@ -213,7 +213,7 @@ const addDriverMarkers = (AMap) => {
   })
 }
 
-// 更新终点标记和路线
+// 更新终点标记和路线（使用驾车路线规划）
 const updateEndMarker = async () => {
   if (!map || !endLng.value || !endLat.value) return
   
@@ -239,23 +239,73 @@ const updateEndMarker = async () => {
   })
   map.add(endMarker)
   
-  // 绘制路线
-  polyline = new AMap.Polyline({
-    path: [
-      [startLng.value, startLat.value],
-      [endLng.value, endLat.value]
-    ],
-    strokeColor: '#6366f1',
-    strokeWeight: 6,
-    strokeOpacity: 0.8,
-    strokeStyle: 'solid',
-    lineJoin: 'round',
-    lineCap: 'round'
-  })
-  map.add(polyline)
-  
-  // 调整视野
-  map.setFitView([startMarker, endMarker], false, [60, 60, 60, 60])
+  // 使用驾车路线规划获取真实路线
+  try {
+    await new Promise((resolve) => {
+      AMap.plugin('AMap.Driving', resolve)
+    })
+    
+    const driving = new AMap.Driving({
+      policy: AMap.DrivingPolicy.LEAST_TIME
+    })
+    
+    driving.search(
+      new AMap.LngLat(startLng.value, startLat.value),
+      new AMap.LngLat(endLng.value, endLat.value),
+      (status, result) => {
+        let path = []
+        
+        if (status === 'complete' && result.routes && result.routes.length > 0) {
+          // 获取驾车路线的所有路径点
+          const route = result.routes[0]
+          route.steps.forEach(step => {
+            step.path.forEach(p => {
+              path.push([p.lng, p.lat])
+            })
+          })
+        } else {
+          // 路线规划失败，使用直线
+          console.warn('驾车路线规划失败，使用直线')
+          path = [
+            [startLng.value, startLat.value],
+            [endLng.value, endLat.value]
+          ]
+        }
+        
+        // 绘制路线
+        polyline = new AMap.Polyline({
+          path: path,
+          strokeColor: '#6366f1',
+          strokeWeight: 6,
+          strokeOpacity: 0.8,
+          strokeStyle: 'solid',
+          lineJoin: 'round',
+          lineCap: 'round'
+        })
+        map.add(polyline)
+        
+        // 调整视野
+        map.setFitView([startMarker, endMarker], false, [60, 60, 60, 60])
+      }
+    )
+  } catch (error) {
+    console.error('路线规划失败:', error)
+    // 失败时使用直线
+    polyline = new AMap.Polyline({
+      path: [
+        [startLng.value, startLat.value],
+        [endLng.value, endLat.value]
+      ],
+      strokeColor: '#6366f1',
+      strokeWeight: 6,
+      strokeOpacity: 0.8,
+      strokeStyle: 'solid',
+      lineJoin: 'round',
+      lineCap: 'round'
+    })
+    map.add(polyline)
+    map.setFitView([startMarker, endMarker], false, [60, 60, 60, 60])
+  }
 }
 
 // 监听终点变化
