@@ -133,13 +133,14 @@ body {
 /* 底部面板 */
 .bottom-panel {
   position: fixed;
-  bottom: calc(56px + env(safe-area-inset-bottom)); /* 给 tabbar 留空间 + safe area */
+  bottom: 65px; /* 给 tabbar 留空间 */
   left: 0;
   right: 0;
   background: #fff;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
   padding: 24px 20px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 100;
 }
 

@@ -1,23 +1,41 @@
 <template>
   <div class="page home-page">
-    <!-- 高德地图区域 -->
+    <!-- 地图区域 -->
     <div class="map-container">
-      <div id="amap-container" class="amap"></div>
+      <div class="map-grid"></div>
       
-      <!-- 地图加载中 -->
-      <div v-if="mapLoading" class="map-loading">
-        <div class="loading-spinner"></div>
-        <span>地图加载中...</span>
+      <!-- 起点标记 -->
+      <div class="map-marker" style="left: 35%; top: 55%;">
+        <div class="marker-icon start">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="8"/>
+          </svg>
+        </div>
+        <span class="marker-label">{{ startAddress || '我的位置' }}</span>
       </div>
       
-      <!-- 定位按钮 -->
-      <div class="map-controls">
-        <button class="control-btn" @click="locateUser">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+      <!-- 终点标记 -->
+      <div v-if="endAddress" class="map-marker" style="left: 65%; top: 25%;">
+        <div class="marker-icon end">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
           </svg>
-        </button>
+        </div>
+        <span class="marker-label">{{ endAddress }}</span>
+      </div>
+
+      <!-- 附近司机 -->
+      <div 
+        v-for="(driver, index) in nearbyDrivers" 
+        :key="driver.id"
+        class="map-marker"
+        :style="{ left: `${25 + index * 20}%`, top: `${40 + index * 15}%` }"
+      >
+        <div class="marker-icon driver">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99z"/>
+          </svg>
+        </div>
       </div>
     </div>
 
@@ -121,7 +139,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import { orderApi } from '@/api'
@@ -129,13 +147,6 @@ import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const userStore = useUserStore()
-
-// 地图相关
-const mapLoading = ref(true)
-let map = null
-let startMarker = null
-let endMarker = null
-let driverMarkers = []
 
 const startAddress = ref('海滨大道168号')
 const startLng = ref(110.3600)
@@ -148,118 +159,6 @@ const showLocationModal = ref(false)
 const searchKeyword = ref('')
 const estimatedFare = ref(0)
 const nearbyDrivers = ref([])
-
-// 初始化高德地图
-const initAMap = () => {
-  if (typeof AMap === 'undefined') {
-    console.error('高德地图SDK未加载')
-    mapLoading.value = false
-    return
-  }
-
-  map = new AMap.Map('amap-container', {
-    zoom: 14,
-    center: [startLng.value, startLat.value],
-    mapStyle: 'amap://styles/light'
-  })
-
-  map.on('complete', () => {
-    mapLoading.value = false
-    addStartMarker()
-    loadNearbyDrivers()
-  })
-}
-
-// 添加起点标记
-const addStartMarker = () => {
-  if (!map) return
-  
-  if (startMarker) {
-    map.remove(startMarker)
-  }
-
-  startMarker = new AMap.Marker({
-    position: [startLng.value, startLat.value],
-    content: `<div class="custom-marker start-marker">
-      <div class="marker-dot"></div>
-      <div class="marker-pulse"></div>
-    </div>`,
-    offset: new AMap.Pixel(-15, -15)
-  })
-
-  map.add(startMarker)
-}
-
-// 添加终点标记
-const addEndMarker = () => {
-  if (!map || !endLng.value) return
-  
-  if (endMarker) {
-    map.remove(endMarker)
-  }
-
-  endMarker = new AMap.Marker({
-    position: [endLng.value, endLat.value],
-    content: `<div class="custom-marker end-marker">
-      <svg viewBox="0 0 24 24" fill="#ef4444" width="32" height="32">
-        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-      </svg>
-    </div>`,
-    offset: new AMap.Pixel(-16, -32)
-  })
-
-  map.add(endMarker)
-  
-  // 调整视野包含起终点
-  map.setFitView([startMarker, endMarker], false, [50, 50, 50, 50])
-}
-
-// 添加司机标记
-const addDriverMarkers = () => {
-  if (!map) return
-  
-  // 清除旧标记
-  driverMarkers.forEach(m => map.remove(m))
-  driverMarkers = []
-
-  nearbyDrivers.value.forEach(driver => {
-    const marker = new AMap.Marker({
-      position: [driver.lng, driver.lat],
-      content: `<div class="driver-marker-icon">🚕</div>`,
-      offset: new AMap.Pixel(-15, -15)
-    })
-    map.add(marker)
-    driverMarkers.push(marker)
-  })
-}
-
-// 定位用户
-const locateUser = () => {
-  if (!map) return
-  
-  showToast('正在定位...')
-  
-  // 使用高德定位
-  AMap.plugin('AMap.Geolocation', () => {
-    const geolocation = new AMap.Geolocation({
-      enableHighAccuracy: true,
-      timeout: 10000
-    })
-    
-    geolocation.getCurrentPosition((status, result) => {
-      if (status === 'complete') {
-        startLng.value = result.position.lng
-        startLat.value = result.position.lat
-        startAddress.value = result.formattedAddress || '当前位置'
-        map.setCenter([startLng.value, startLat.value])
-        addStartMarker()
-        showToast('定位成功')
-      } else {
-        showToast('定位失败，请检查位置权限')
-      }
-    })
-  })
-}
 
 const places = [
   { name: '湛江火车站', address: '霞山区解放西路', lng: 110.3916, lat: 21.1968 },
@@ -287,7 +186,6 @@ const selectQuickPlace = (name) => {
     endLng.value = place.lng
     endLat.value = place.lat
     calculateFare()
-    addEndMarker()
   }
 }
 
@@ -298,7 +196,6 @@ const selectPlace = (place) => {
   showLocationModal.value = false
   searchKeyword.value = ''
   calculateFare()
-  addEndMarker()
 }
 
 const calculateFare = () => {
@@ -367,139 +264,25 @@ const callTaxi = async () => {
 }
 
 const loadNearbyDrivers = () => {
-  // 模拟附近司机（带坐标）
+  // 模拟附近司机
   nearbyDrivers.value = [
-    { id: 1, name: '张师傅', lng: 110.355, lat: 21.205 },
-    { id: 2, name: '李师傅', lng: 110.365, lat: 21.195 },
-    { id: 3, name: '王师傅', lng: 110.370, lat: 21.208 }
+    { id: 1, name: '张师傅' },
+    { id: 2, name: '李师傅' },
+    { id: 3, name: '王师傅' }
   ]
-  addDriverMarkers()
 }
 
 onMounted(() => {
-  initAMap()
-})
-
-onUnmounted(() => {
-  if (map) {
-    map.destroy()
-    map = null
-  }
+  loadNearbyDrivers()
 })
 </script>
 
 <style scoped>
 .home-page {
-  padding-bottom: 60px;
+  padding-bottom: 60px; /* 为 tabbar 留空间 */
 }
 
 .bottom-panel {
-  padding-bottom: calc(60px + env(safe-area-inset-bottom));
-}
-
-/* 高德地图容器 */
-.amap {
-  width: 100%;
-  height: 100%;
-}
-
-/* 地图加载 */
-.map-loading {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: #f8fafc;
-  gap: 12px;
-  z-index: 10;
-}
-
-.map-loading .loading-spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #6366f1;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.map-loading span {
-  font-size: 14px;
-  color: #64748b;
-}
-
-/* 地图控件 */
-.map-controls {
-  position: absolute;
-  right: 16px;
-  bottom: 200px;
-  z-index: 100;
-}
-
-.control-btn {
-  width: 44px;
-  height: 44px;
-  background: #fff;
-  border: none;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.control-btn svg {
-  width: 22px;
-  height: 22px;
-  color: #6366f1;
-}
-</style>
-
-<style>
-/* 自定义地图标记（全局样式） */
-.custom-marker {
-  position: relative;
-}
-
-.start-marker .marker-dot {
-  width: 16px;
-  height: 16px;
-  background: #6366f1;
-  border-radius: 50%;
-  border: 3px solid #fff;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
-}
-
-.start-marker .marker-pulse {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  background: rgba(99, 102, 241, 0.2);
-  border-radius: 50%;
-  animation: pulse 2s ease-out infinite;
-}
-
-@keyframes pulse {
-  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
-}
-
-.end-marker {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-}
-
-.driver-marker-icon {
-  font-size: 28px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+  padding-bottom: 60px; /* 确保底部面板不被 tabbar 遮挡 */
 }
 </style>
