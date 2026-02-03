@@ -352,7 +352,13 @@ Page({
           modalOrder: null
         })
         
-        wx.showToast({ title: '接单成功', icon: 'success' })
+        // 接单成功提示 + 振动
+        wx.vibrateShort({ type: 'medium' })
+        wx.showToast({ 
+          title: '接单成功！', 
+          icon: 'success',
+          duration: 2000
+        })
       } else {
         wx.showToast({ title: res.message || '接单失败', icon: 'none' })
       }
@@ -379,7 +385,13 @@ Page({
         modalOrder: null
       })
       
-      wx.showToast({ title: '接单成功', icon: 'success' })
+      // 接单成功提示 + 振动
+      wx.vibrateShort({ type: 'medium' })
+      wx.showToast({ 
+        title: '接单成功！', 
+        icon: 'success',
+        duration: 2000
+      })
     })
   },
 

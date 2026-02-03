@@ -152,8 +152,81 @@
           <button class="action-btn primary" @click="shareLocation">分享行程</button>
         </template>
         <template v-else-if="order.status === 'COMPLETED'">
-          <button class="action-btn primary block" @click="showRatingModal = true">评价司机</button>
+          <button v-if="!isPaid" class="action-btn primary block" @click="showPaymentModal = true">立即支付 ¥{{ order.actualFare || '32.00' }}</button>
+          <button v-else class="action-btn primary block" @click="showRatingModal = true">评价司机</button>
         </template>
+      </div>
+    </div>
+
+    <!-- 支付弹窗 -->
+    <div v-if="showPaymentModal" class="modal-overlay" @click.self="showPaymentModal = false">
+      <div class="payment-modal">
+        <div class="payment-header">
+          <h3>选择支付方式</h3>
+          <button class="close-btn" @click="showPaymentModal = false">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- 支付金额 -->
+        <div class="payment-amount">
+          <span class="amount-label">支付金额</span>
+          <span class="amount-value">¥{{ order.actualFare || '32.00' }}</span>
+        </div>
+
+        <!-- 支付方式选择 -->
+        <div class="payment-methods">
+          <div 
+            class="payment-method" 
+            :class="{ active: selectedPayment === 'wechat' }"
+            @click="selectedPayment = 'wechat'"
+          >
+            <div class="method-icon wechat">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89l-.006-.033zm-2.042 2.906c.533 0 .966.44.966.982a.976.976 0 0 1-.966.981.976.976 0 0 1-.966-.981c0-.542.433-.982.966-.982zm4.835 0c.533 0 .966.44.966.982a.976.976 0 0 1-.966.981.976.976 0 0 1-.966-.981c0-.542.433-.982.966-.982z"/>
+              </svg>
+            </div>
+            <div class="method-info">
+              <span class="method-name">微信支付</span>
+              <span class="method-desc">推荐使用</span>
+            </div>
+            <div class="method-check" v-if="selectedPayment === 'wechat'">✓</div>
+          </div>
+
+          <div 
+            class="payment-method" 
+            :class="{ active: selectedPayment === 'alipay' }"
+            @click="selectedPayment = 'alipay'"
+          >
+            <div class="method-icon alipay">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21.422 15.358c-.545-.247-4.854-2.238-5.622-2.62-.453-.214-.83-.32-1.18.037-.475.48-.918.959-1.27 1.292-.327.31-.667.353-1.124.14-2.545-1.197-4.186-2.78-5.045-4.756-.244-.488.017-.77.355-.918.258-.111.52-.236.772-.364.192-.098.406-.203.574-.347.233-.2.349-.369.511-.64.232-.39.1-.678-.027-.854-.11-.153-1.045-2.597-1.45-3.547-.265-.65-.585-.78-1.04-.793-.175-.005-.373-.01-.583-.01-.553 0-1.152.137-1.728.576-2.04 1.562-1.92 4.596-.082 7.61 2.158 3.538 4.865 6.197 8.85 7.52 2.163.719 3.52.706 4.656.5 1.134-.205 2.73-1.002 3.23-2.058.497-1.055.483-1.959.326-2.15-.132-.16-.478-.294-1.123-.618z"/>
+              </svg>
+            </div>
+            <div class="method-info">
+              <span class="method-name">支付宝</span>
+              <span class="method-desc">快捷支付</span>
+            </div>
+            <div class="method-check" v-if="selectedPayment === 'alipay'">✓</div>
+          </div>
+        </div>
+
+        <!-- 支付按钮 -->
+        <button 
+          class="payment-submit-btn" 
+          :class="selectedPayment"
+          :disabled="paymentLoading"
+          @click="handlePayment"
+        >
+          <span v-if="paymentLoading" class="loading-spinner"></span>
+          {{ paymentLoading ? '支付中...' : '确认支付' }}
+        </button>
+
+        <div class="payment-tips">
+          <p>* 本次支付为模拟支付，不会产生真实扣款</p>
+        </div>
       </div>
     </div>
 
@@ -331,6 +404,32 @@ const driverPos = ref({ left: 55, top: 35 })
 const eta = ref(5)
 const traveledDistance = ref(0)
 let animationTimer = null
+
+// 支付相关
+const showPaymentModal = ref(false)
+const selectedPayment = ref('wechat')
+const paymentLoading = ref(false)
+const isPaid = ref(false)
+
+// 处理支付
+const handlePayment = async () => {
+  paymentLoading.value = true
+  
+  // 模拟支付过程
+  await new Promise(resolve => setTimeout(resolve, 2000))
+  
+  paymentLoading.value = false
+  showPaymentModal.value = false
+  isPaid.value = true
+  
+  const paymentName = selectedPayment.value === 'wechat' ? '微信' : '支付宝'
+  showToast({ message: `${paymentName}支付成功！`, type: 'success' })
+  
+  // 支付成功后弹出评价
+  setTimeout(() => {
+    showRatingModal.value = true
+  }, 800)
+}
 
 // 评价相关
 const showRatingModal = ref(false)
@@ -510,9 +609,9 @@ const handleStatusChange = (newStatus, data = {}) => {
     showToast({ message: '已到达目的地', type: 'success' })
     stopDriverMovement()
     driverPos.value = { left: 70, top: 25 }
-    // 订单完成后自动弹出评价
+    // 订单完成后自动弹出支付
     setTimeout(() => {
-      showRatingModal.value = true
+      showPaymentModal.value = true
     }, 1000)
   }
 }
@@ -976,6 +1075,181 @@ onUnmounted(() => {
 
 .driver-marker {
   z-index: 20;
+}
+
+/* 支付弹窗 */
+.payment-modal {
+  width: 100%;
+  max-width: 500px;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  padding: 24px;
+}
+
+.payment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.payment-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+
+.payment-amount {
+  text-align: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+
+.amount-label {
+  display: block;
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.amount-value {
+  font-size: 36px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.payment-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.payment-method {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.payment-method.active {
+  border-color: #6366f1;
+  background: #f5f3ff;
+}
+
+.method-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16px;
+}
+
+.method-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.method-icon.wechat {
+  background: #07c160;
+  color: #fff;
+}
+
+.method-icon.alipay {
+  background: #1677ff;
+  color: #fff;
+}
+
+.method-info {
+  flex: 1;
+}
+
+.method-name {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.method-desc {
+  display: block;
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.method-check {
+  width: 24px;
+  height: 24px;
+  background: #6366f1;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.payment-submit-btn {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.payment-submit-btn.wechat {
+  background: linear-gradient(135deg, #07c160, #06ae56);
+}
+
+.payment-submit-btn.alipay {
+  background: linear-gradient(135deg, #1677ff, #0958d9);
+}
+
+.payment-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.loading-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.payment-tips {
+  text-align: center;
+  margin-top: 16px;
+}
+
+.payment-tips p {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
 }
 
 /* 评价弹窗 */
