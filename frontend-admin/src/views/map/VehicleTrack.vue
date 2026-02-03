@@ -130,80 +130,17 @@
           </div>
           <div class="card-body">
             <div class="track-map-container" v-loading="loading">
-              <div class="map-canvas">
-                <!-- 地图背景 -->
-                <div class="map-bg">
-                  <div class="map-info">湛江市车辆轨迹监控</div>
-                </div>
-
-                <!-- 轨迹线 -->
-                <svg class="track-svg" v-if="trackData.length">
-                  <defs>
-                    <linearGradient id="trackGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" style="stop-color:#67c23a" />
-                      <stop offset="100%" style="stop-color:#409eff" />
-                    </linearGradient>
-                  </defs>
-                  <polyline 
-                    :points="trackPoints" 
-                    fill="none" 
-                    stroke="url(#trackGradient)" 
-                    stroke-width="4"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-
-                <!-- 起点标记 -->
-                <div 
-                  v-if="startPoint" 
-                  class="track-marker start"
-                  :style="getMarkerStyle(startPoint)"
-                >
-                  <div class="marker-icon">起</div>
-                  <div class="marker-label">{{ startPoint.address || '起点' }}</div>
-                </div>
-
-                <!-- 终点标记 -->
-                <div 
-                  v-if="endPoint" 
-                  class="track-marker end"
-                  :style="getMarkerStyle(endPoint)"
-                >
-                  <div class="marker-icon">终</div>
-                  <div class="marker-label">{{ endPoint.address || '终点' }}</div>
-                </div>
-
-                <!-- 当前播放位置 -->
-                <div 
-                  v-if="currentPlayPoint" 
-                  class="track-marker current"
-                  :style="getMarkerStyle(currentPlayPoint)"
-                >
-                  <div class="car-icon">
-                    <el-icon><Van /></el-icon>
-                  </div>
-                </div>
-
-                <!-- 轨迹点 -->
-                <div 
-                  v-for="(point, index) in displayPoints" 
-                  :key="index"
-                  class="track-dot"
-                  :style="getMarkerStyle(point)"
-                  @click="showPointInfo(point)"
-                >
-                  <div class="dot-tooltip">
-                    <div>时间: {{ point.recordTime }}</div>
-                    <div>速度: {{ point.speed || 0 }} km/h</div>
-                  </div>
-                </div>
-
-                <!-- 空状态 -->
-                <div v-if="!trackData.length && !loading" class="empty-track">
-                  <el-icon><Location /></el-icon>
-                  <p>请选择司机或输入订单号查询轨迹</p>
-                </div>
+              <!-- 高德地图 -->
+              <div id="track-map" class="amap-box"></div>
+              <!-- 加载提示 -->
+              <div v-if="mapLoading" class="map-loading">
+                <el-icon class="loading-icon"><Loading /></el-icon>
+                <span>地图加载中...</span>
+              </div>
+              <!-- 空状态 -->
+              <div v-if="!trackData.length && !loading && !mapLoading" class="empty-track">
+                <el-icon><Location /></el-icon>
+                <p>请选择司机或输入订单号查询轨迹</p>
               </div>
             </div>
           </div>
@@ -245,10 +182,20 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { mapApi, driverApi } from '@/api'
 import { ElMessage } from 'element-plus'
+import { Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
+const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
 const loading = ref(false)
+const mapLoading = ref(true)
 const queryType = ref('driver')
+
+// 地图相关
+let map = null
+let trackPolyline = null
+let startMarker = null
+let endMarker = null
+let carMarker = null
 
 // 司机查询
 const driverList = ref([])
@@ -265,7 +212,6 @@ const orderNo = ref('')
 const trackData = ref([])
 const isPlaying = ref(false)
 const currentPlayIndex = ref(0)
-const currentPlayPoint = ref(null)
 let playTimer = null
 
 const dateShortcuts = [
@@ -277,21 +223,6 @@ const dateShortcuts = [
 // 计算属性
 const startPoint = computed(() => trackData.value[0] || null)
 const endPoint = computed(() => trackData.value.length > 1 ? trackData.value[trackData.value.length - 1] : null)
-
-const displayPoints = computed(() => {
-  // 间隔显示轨迹点，避免太密集
-  if (trackData.value.length <= 20) return trackData.value
-  const step = Math.ceil(trackData.value.length / 20)
-  return trackData.value.filter((_, i) => i % step === 0)
-})
-
-const trackPoints = computed(() => {
-  return trackData.value.map(p => {
-    const pos = getPosition(p)
-    return `${pos.x},${pos.y}`
-  }).join(' ')
-})
-
 const trackTableData = computed(() => trackData.value.slice(0, 100))
 
 const totalDistance = computed(() => {
@@ -321,12 +252,124 @@ const avgSpeed = computed(() => {
   return Math.round(speeds.reduce((a, b) => a + b, 0) / speeds.length)
 })
 
+// 加载高德地图
+const loadAMap = () => {
+  return new Promise((resolve, reject) => {
+    if (window.AMap) {
+      resolve(window.AMap)
+      return
+    }
+    const script = document.createElement('script')
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${AMAP_KEY}`
+    script.onload = () => resolve(window.AMap)
+    script.onerror = reject
+    document.head.appendChild(script)
+  })
+}
+
+// 初始化地图
+const initMap = async () => {
+  try {
+    const AMap = await loadAMap()
+    
+    map = new AMap.Map('track-map', {
+      zoom: 13,
+      center: [110.3594, 21.2707],
+      mapStyle: 'amap://styles/light'
+    })
+    
+    mapLoading.value = false
+  } catch (error) {
+    console.error('地图加载失败:', error)
+    mapLoading.value = false
+  }
+}
+
+// 绘制轨迹
+const drawTrack = () => {
+  if (!map || !window.AMap || !trackData.value.length) return
+  
+  const AMap = window.AMap
+  
+  // 清除旧轨迹
+  clearMapElements()
+  
+  // 轨迹点坐标
+  const path = trackData.value.map(p => [p.lng, p.lat])
+  
+  // 绘制轨迹线
+  trackPolyline = new AMap.Polyline({
+    path: path,
+    strokeColor: '#6366f1',
+    strokeWeight: 6,
+    strokeOpacity: 0.9,
+    lineJoin: 'round',
+    lineCap: 'round',
+    showDir: true
+  })
+  map.add(trackPolyline)
+  
+  // 起点标记
+  startMarker = new AMap.Marker({
+    position: path[0],
+    content: `
+      <div class="track-marker-icon start">
+        <span>起</span>
+      </div>
+    `,
+    offset: new AMap.Pixel(-16, -32)
+  })
+  map.add(startMarker)
+  
+  // 终点标记
+  if (path.length > 1) {
+    endMarker = new AMap.Marker({
+      position: path[path.length - 1],
+      content: `
+        <div class="track-marker-icon end">
+          <span>终</span>
+        </div>
+      `,
+      offset: new AMap.Pixel(-16, -32)
+    })
+    map.add(endMarker)
+  }
+  
+  // 调整视野
+  map.setFitView([trackPolyline], false, [100, 100, 100, 100])
+}
+
+// 清除地图元素
+const clearMapElements = () => {
+  if (trackPolyline) {
+    map.remove(trackPolyline)
+    trackPolyline = null
+  }
+  if (startMarker) {
+    map.remove(startMarker)
+    startMarker = null
+  }
+  if (endMarker) {
+    map.remove(endMarker)
+    endMarker = null
+  }
+  if (carMarker) {
+    map.remove(carMarker)
+    carMarker = null
+  }
+}
+
 onMounted(() => {
+  initMap()
   loadDriverList()
 })
 
 onUnmounted(() => {
   stopPlay()
+  if (map) {
+    map.destroy()
+    map = null
+  }
 })
 
 async function loadDriverList() {
@@ -336,7 +379,6 @@ async function loadDriverList() {
       driverList.value = res.data.records || []
     }
   } catch (error) {
-    // 使用模拟数据
     driverList.value = [
       { id: 1, name: '张师傅', phone: '138****0001' },
       { id: 2, name: '李师傅', phone: '139****0002' },
@@ -347,6 +389,7 @@ async function loadDriverList() {
 
 function onDriverChange() {
   trackData.value = []
+  clearMapElements()
 }
 
 async function loadDriverTrack() {
@@ -375,6 +418,7 @@ async function loadDriverTrack() {
     generateMockTrack()
   } finally {
     loading.value = false
+    drawTrack()
   }
 }
 
@@ -386,7 +430,6 @@ async function loadOrderTrack() {
 
   loading.value = true
   try {
-    // 从订单号提取ID（假设格式为 ORD + timestamp）
     const orderId = orderNo.value.replace(/\D/g, '').slice(-10) || '1'
     const res = await mapApi.getOrderTrack(orderId)
     
@@ -401,15 +444,14 @@ async function loadOrderTrack() {
     generateMockTrack()
   } finally {
     loading.value = false
+    drawTrack()
   }
 }
 
 function generateMockTrack() {
-  // 模拟轨迹数据
   const baseTime = dayjs().subtract(2, 'hour')
   const mockTrack = []
   
-  // 起点：湛江站
   let lng = 110.3340
   let lat = 21.2630
   
@@ -429,29 +471,8 @@ function generateMockTrack() {
   ElMessage.success(`加载 ${mockTrack.length} 个模拟轨迹点`)
 }
 
-function getPosition(point) {
-  const lngRange = [110.25, 110.50]
-  const latRange = [21.10, 21.35]
-  
-  const x = ((point.lng - lngRange[0]) / (lngRange[1] - lngRange[0])) * 100
-  const y = ((latRange[1] - point.lat) / (latRange[1] - latRange[0])) * 100
-  
-  return {
-    x: Math.min(95, Math.max(5, x)) + '%',
-    y: Math.min(90, Math.max(10, y)) + '%'
-  }
-}
-
-function getMarkerStyle(point) {
-  const pos = getPosition(point)
-  return {
-    left: pos.x,
-    top: pos.y
-  }
-}
-
 function calculateDistance(p1, p2) {
-  const R = 6371 // 地球半径 km
+  const R = 6371
   const dLat = (p2.lat - p1.lat) * Math.PI / 180
   const dLng = (p2.lng - p1.lng) * Math.PI / 180
   const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
@@ -462,17 +483,33 @@ function calculateDistance(p1, p2) {
 }
 
 function playTrack() {
-  if (!trackData.value.length) return
+  if (!trackData.value.length || !map || !window.AMap) return
+  
+  const AMap = window.AMap
   
   isPlaying.value = true
   currentPlayIndex.value = 0
+  
+  // 创建车辆标记
+  carMarker = new AMap.Marker({
+    position: [trackData.value[0].lng, trackData.value[0].lat],
+    content: `
+      <div class="car-marker-icon">🚕</div>
+    `,
+    offset: new AMap.Pixel(-18, -18)
+  })
+  map.add(carMarker)
   
   playTimer = setInterval(() => {
     if (currentPlayIndex.value >= trackData.value.length) {
       stopPlay()
       return
     }
-    currentPlayPoint.value = trackData.value[currentPlayIndex.value]
+    
+    const point = trackData.value[currentPlayIndex.value]
+    carMarker.setPosition([point.lng, point.lat])
+    map.setCenter([point.lng, point.lat])
+    
     currentPlayIndex.value++
   }, 200)
 }
@@ -483,16 +520,16 @@ function stopPlay() {
     clearInterval(playTimer)
     playTimer = null
   }
-  currentPlayPoint.value = null
+  if (carMarker && map) {
+    map.remove(carMarker)
+    carMarker = null
+  }
 }
 
 function clearTrack() {
   stopPlay()
   trackData.value = []
-}
-
-function showPointInfo(point) {
-  ElMessage.info(`时间: ${point.recordTime}, 速度: ${point.speed || 0} km/h`)
+  clearMapElements()
 }
 
 function getSpeedType(speed) {
@@ -608,41 +645,58 @@ function getDirection(deg) {
   background: #f5f7fa;
   border-radius: 12px;
   overflow: hidden;
-}
-
-.map-canvas {
   position: relative;
+}
+
+.amap-box {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #e8f4f8 0%, #d4e8ed 100%);
 }
 
-.map-bg {
+.map-loading {
   position: absolute;
-  top: 15px;
-  left: 15px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 14px;
+  z-index: 10;
 }
 
-.map-info {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+.map-loading .loading-icon {
+  font-size: 32px;
+  animation: spin 1s linear infinite;
 }
 
-.track-svg {
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.empty-track {
   position: absolute;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #909399;
+  z-index: 10;
 }
 
-.track-marker {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  z-index: 20;
+.empty-track .el-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
 }
 
-.marker-icon {
+.empty-track p {
+  font-size: 14px;
+}
+
+/* 全局样式：轨迹标记 */
+:global(.track-marker-icon) {
   width: 32px;
   height: 32px;
   border-radius: 50% 50% 50% 0;
@@ -656,48 +710,21 @@ function getDirection(deg) {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
-.marker-icon > * {
+:global(.track-marker-icon span) {
   transform: rotate(45deg);
 }
 
-.track-marker.start .marker-icon {
+:global(.track-marker-icon.start) {
   background: linear-gradient(135deg, #67c23a, #85ce61);
 }
 
-.track-marker.end .marker-icon {
+:global(.track-marker-icon.end) {
   background: linear-gradient(135deg, #f56c6c, #ff8585);
 }
 
-.marker-label {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 12px;
-  color: #606266;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 2px 8px;
-  border-radius: 4px;
-  margin-top: 4px;
-}
-
-.track-marker.current {
-  transform: translate(-50%, -50%);
-  z-index: 30;
-}
-
-.car-icon {
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #409eff, #66b1ff);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 20px;
-  box-shadow: 0 4px 16px rgba(64, 158, 255, 0.4);
+:global(.car-marker-icon) {
+  font-size: 36px;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
   animation: carPulse 1s infinite;
 }
 
@@ -705,62 +732,5 @@ function getDirection(deg) {
   0% { transform: scale(1); }
   50% { transform: scale(1.1); }
   100% { transform: scale(1); }
-}
-
-.track-dot {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  background: #409eff;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-  z-index: 15;
-  transition: transform 0.2s;
-}
-
-.track-dot:hover {
-  transform: translate(-50%, -50%) scale(1.5);
-}
-
-.dot-tooltip {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.8);
-  color: #fff;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.2s;
-  margin-bottom: 8px;
-}
-
-.track-dot:hover .dot-tooltip {
-  opacity: 1;
-  visibility: visible;
-}
-
-.empty-track {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  color: #909399;
-}
-
-.empty-track .el-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.empty-track p {
-  font-size: 14px;
 }
 </style>

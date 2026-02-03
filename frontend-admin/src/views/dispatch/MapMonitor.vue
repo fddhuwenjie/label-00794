@@ -16,60 +16,22 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="mock-map" ref="mapRef" style="height: 600px;">
-              <div class="map-grid"></div>
-              
-              <!-- 区域标签 -->
-              <div class="area-label" style="left: 30%; top: 25%;">赤坎区</div>
-              <div class="area-label" style="left: 55%; top: 45%;">霞山区</div>
-              <div class="area-label" style="left: 70%; top: 30%;">坡头区</div>
-              <div class="area-label" style="left: 25%; top: 55%;">麻章区</div>
-              
-              <!-- 热点区域 -->
-              <div class="hotspot" style="left: 40%; top: 60%;" title="湛江站">
-                <el-icon><Van /></el-icon>
-                <div class="hotspot-pulse"></div>
+            <div class="map-wrapper" ref="mapRef">
+              <!-- 高德地图 -->
+              <div id="dispatch-map" class="amap-box"></div>
+              <!-- 加载提示 -->
+              <div v-if="mapLoading" class="map-loading">
+                <el-icon class="loading-icon"><Loading /></el-icon>
+                <span>地图加载中...</span>
               </div>
-              <div class="hotspot" style="left: 75%; top: 50%;" title="湛江吴川机场">
-                <el-icon><Position /></el-icon>
-                <div class="hotspot-pulse"></div>
-              </div>
-              
-              <!-- 司机位置 -->
-              <div 
-                v-for="(driver, index) in drivers" 
-                :key="driver.id"
-                class="map-marker driver"
-                :class="{ active: selectedDriver?.id === driver.id }"
-                :style="{ 
-                  left: `${driver.posX}%`, 
-                  top: `${driver.posY}%` 
-                }"
-                @click="selectDriver(driver)"
-              >
-                <el-icon><Van /></el-icon>
-              </div>
-              
-              <!-- 待接订单位置 -->
-              <div 
-                v-for="order in pendingOrders" 
-                :key="order.id"
-                class="map-marker passenger"
-                :style="{ 
-                  left: `${order.posX}%`, 
-                  top: `${order.posY}%` 
-                }"
-              >
-                <el-icon><User /></el-icon>
-              </div>
-              
+              <!-- 图例 -->
               <div class="map-legend">
                 <div class="legend-item">
-                  <el-icon class="legend-icon driver"><Van /></el-icon>
+                  <span class="legend-icon driver">🚕</span>
                   <span>在线司机 ({{ drivers.length }})</span>
                 </div>
                 <div class="legend-item">
-                  <el-icon class="legend-icon passenger"><User /></el-icon>
+                  <span class="legend-icon passenger">📍</span>
                   <span>待接乘客 ({{ pendingOrders.length }})</span>
                 </div>
               </div>
@@ -154,15 +116,109 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { Refresh, FullScreen, Location, Van, Position, User } from '@element-plus/icons-vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { Refresh, FullScreen, Location, Loading } from '@element-plus/icons-vue'
 import { api } from '@/api'
 import { ElMessage } from 'element-plus'
 
+const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
 const mapRef = ref(null)
+const mapLoading = ref(true)
 const selectedDriver = ref(null)
 const drivers = ref([])
 const pendingOrders = ref([])
+
+let map = null
+let driverMarkers = []
+let orderMarkers = []
+
+// 加载高德地图
+const loadAMap = () => {
+  return new Promise((resolve, reject) => {
+    if (window.AMap) {
+      resolve(window.AMap)
+      return
+    }
+    const script = document.createElement('script')
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${AMAP_KEY}`
+    script.onload = () => resolve(window.AMap)
+    script.onerror = reject
+    document.head.appendChild(script)
+  })
+}
+
+// 初始化地图
+const initMap = async () => {
+  try {
+    const AMap = await loadAMap()
+    
+    map = new AMap.Map('dispatch-map', {
+      zoom: 12,
+      center: [110.3594, 21.2707],
+      mapStyle: 'amap://styles/light'
+    })
+    
+    mapLoading.value = false
+    loadData()
+  } catch (error) {
+    console.error('地图加载失败:', error)
+    mapLoading.value = false
+  }
+}
+
+// 更新地图标记
+const updateMapMarkers = () => {
+  if (!map || !window.AMap) return
+  
+  const AMap = window.AMap
+  
+  // 清除旧标记
+  driverMarkers.forEach(m => map.remove(m))
+  orderMarkers.forEach(m => map.remove(m))
+  driverMarkers = []
+  orderMarkers = []
+  
+  // 添加司机标记
+  drivers.value.forEach(driver => {
+    const isBusy = driver.workStatus === 'BUSY'
+    const marker = new AMap.Marker({
+      position: [driver.lng, driver.lat],
+      content: `
+        <div class="dispatch-driver-marker ${isBusy ? 'busy' : 'online'}">
+          <span class="marker-emoji">🚕</span>
+          <span class="marker-plate">${driver.plateNo}</span>
+        </div>
+      `,
+      offset: new AMap.Pixel(-25, -50)
+    })
+    
+    marker.on('click', () => selectDriver(driver))
+    map.add(marker)
+    driverMarkers.push(marker)
+  })
+  
+  // 添加待接订单标记
+  pendingOrders.value.forEach(order => {
+    const marker = new AMap.Marker({
+      position: [order.lng, order.lat],
+      content: `
+        <div class="dispatch-order-marker">
+          <span class="marker-emoji">📍</span>
+          <span class="marker-label">${order.address}</span>
+        </div>
+      `,
+      offset: new AMap.Pixel(-15, -40)
+    })
+    
+    map.add(marker)
+    orderMarkers.push(marker)
+  })
+  
+  // 调整视野
+  if (driverMarkers.length > 0 || orderMarkers.length > 0) {
+    map.setFitView([...driverMarkers, ...orderMarkers], false, [100, 100, 100, 100])
+  }
+}
 
 const getStatusText = (status) => {
   const map = { OFFLINE: '离线', ONLINE: '空闲', BUSY: '营运中' }
@@ -170,25 +226,33 @@ const getStatusText = (status) => {
 }
 
 const loadData = async () => {
-  // 模拟在线司机数据
+  // 模拟在线司机数据（带真实经纬度）
   drivers.value = [
-    { id: 1, name: '张三', phone: '139****0001', plateNo: '粤G12345', workStatus: 'ONLINE', rating: 4.8, todayOrders: 12, posX: 35, posY: 30 },
-    { id: 2, name: '李四', phone: '139****0002', plateNo: '粤G23456', workStatus: 'BUSY', rating: 4.6, todayOrders: 8, posX: 55, posY: 40 },
-    { id: 3, name: '王五', phone: '139****0003', plateNo: '粤G34567', workStatus: 'ONLINE', rating: 4.9, todayOrders: 15, posX: 45, posY: 55 },
-    { id: 4, name: '赵六', phone: '139****0004', plateNo: '粤G45678', workStatus: 'ONLINE', rating: 4.7, todayOrders: 10, posX: 65, posY: 35 },
-    { id: 5, name: '钱七', phone: '139****0005', plateNo: '粤G56789', workStatus: 'BUSY', rating: 4.5, todayOrders: 6, posX: 30, posY: 50 },
+    { id: 1, name: '张三', phone: '139****0001', plateNo: '粤G12345', workStatus: 'ONLINE', rating: 4.8, todayOrders: 12, lng: 110.3594, lat: 21.2707 },
+    { id: 2, name: '李四', phone: '139****0002', plateNo: '粤G23456', workStatus: 'BUSY', rating: 4.6, todayOrders: 8, lng: 110.3800, lat: 21.2500 },
+    { id: 3, name: '王五', phone: '139****0003', plateNo: '粤G34567', workStatus: 'ONLINE', rating: 4.9, todayOrders: 15, lng: 110.3400, lat: 21.2900 },
+    { id: 4, name: '赵六', phone: '139****0004', plateNo: '粤G45678', workStatus: 'ONLINE', rating: 4.7, todayOrders: 10, lng: 110.3916, lat: 21.1968 },
+    { id: 5, name: '钱七', phone: '139****0005', plateNo: '粤G56789', workStatus: 'BUSY', rating: 4.5, todayOrders: 6, lng: 110.3300, lat: 21.2600 },
   ]
   
-  // 模拟待接订单
+  // 模拟待接订单（带真实经纬度）
   pendingOrders.value = [
-    { id: 1, posX: 38, posY: 35, address: '赤坎区海滨大道' },
-    { id: 2, posX: 60, posY: 55, address: '霞山区人民大道' },
-    { id: 3, posX: 42, posY: 62, address: '湛江站' },
+    { id: 1, lng: 110.3580, lat: 21.2800, address: '金沙湾' },
+    { id: 2, lng: 110.3916, lat: 21.1968, address: '湛江火车站' },
+    { id: 3, lng: 110.2756, lat: 21.3067, address: '湛江西站' },
   ]
+  
+  updateMapMarkers()
 }
 
 const selectDriver = (driver) => {
   selectedDriver.value = driver
+  
+  // 地图定位到该司机
+  if (map && driver.lng && driver.lat) {
+    map.setCenter([driver.lng, driver.lat])
+    map.setZoom(15)
+  }
 }
 
 const refreshData = () => {
@@ -211,7 +275,14 @@ const dispatchOrder = (driver) => {
 }
 
 onMounted(() => {
-  loadData()
+  initMap()
+})
+
+onUnmounted(() => {
+  if (map) {
+    map.destroy()
+    map = null
+  }
 })
 </script>
 
@@ -221,52 +292,50 @@ onMounted(() => {
   gap: 8px;
 }
 
-.area-label {
-  position: absolute;
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(37, 99, 235, 0.6);
-  pointer-events: none;
+.map-wrapper {
+  height: 600px;
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
 }
 
-.hotspot {
+.amap-box {
+  width: 100%;
+  height: 100%;
+}
+
+.map-loading {
   position: absolute;
-  width: 40px;
-  height: 40px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  cursor: pointer;
-  z-index: 5;
+  gap: 10px;
+  color: #64748b;
+  font-size: 14px;
+  z-index: 10;
   
-  .hotspot-pulse {
-    position: absolute;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: rgba(239, 68, 68, 0.2);
-    animation: pulse-ring 2s infinite;
+  .loading-icon {
+    font-size: 32px;
+    animation: spin 1s linear infinite;
   }
 }
 
-@keyframes pulse-ring {
-  0% { transform: scale(0.5); opacity: 1; }
-  100% { transform: scale(1.2); opacity: 0; }
-}
-
-.map-marker.active {
-  transform: rotate(-45deg) translateX(-50%) scale(1.3);
-  z-index: 10;
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .map-legend {
   position: absolute;
-  bottom: 16px;
-  right: 16px;
+  bottom: 20px;
+  right: 20px;
   background: rgba(255, 255, 255, 0.95);
   padding: 12px 16px;
   border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  z-index: 10;
   
   .legend-item {
     display: flex;
@@ -277,6 +346,10 @@ onMounted(() => {
     
     & + .legend-item {
       margin-top: 8px;
+    }
+    
+    .legend-icon {
+      font-size: 18px;
     }
   }
 }
@@ -378,6 +451,54 @@ onMounted(() => {
       font-size: 12px;
       color: var(--text-muted);
     }
+  }
+}
+
+/* 全局样式：地图标记 */
+:global(.dispatch-driver-marker) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  
+  .marker-emoji {
+    font-size: 32px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  
+  .marker-plate {
+    font-size: 11px;
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 2px;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+}
+
+:global(.dispatch-driver-marker.busy .marker-emoji) {
+  filter: hue-rotate(200deg) drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+}
+
+:global(.dispatch-order-marker) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  
+  .marker-emoji {
+    font-size: 28px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  
+  .marker-label {
+    font-size: 10px;
+    background: #ef4444;
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 2px;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
   }
 }
 </style>
