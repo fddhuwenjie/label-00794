@@ -15,14 +15,15 @@
       <div class="panel-handle"></div>
       
       <!-- 位置输入 -->
-      <div class="location-inputs" @click="showLocationModal = true">
-        <div class="location-item">
+      <div class="location-inputs">
+        <div class="location-item" @click="openLocationModal('start')">
           <div class="location-dot start"></div>
           <span class="location-text" :class="{ placeholder: !startAddress }">
             {{ startAddress || '您在哪儿上车？' }}
           </span>
+          <span class="change-btn">更换</span>
         </div>
-        <div class="location-item">
+        <div class="location-item" @click="openLocationModal('end')">
           <div class="location-dot end"></div>
           <span class="location-text" :class="{ placeholder: !endAddress }">
             {{ endAddress || '您要去哪儿？' }}
@@ -71,7 +72,7 @@
     <!-- 位置选择弹窗 -->
     <div v-if="showLocationModal" class="modal-overlay" @click.self="showLocationModal = false">
       <div class="modal-content">
-        <div class="modal-title">选择地点</div>
+        <div class="modal-title">{{ selectingType === 'start' ? '选择上车地点' : '选择目的地' }}</div>
         
         <div class="search-bar">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="#94a3b8">
@@ -127,6 +128,7 @@ const endLng = ref(0)
 const endLat = ref(0)
 const loading = ref(false)
 const showLocationModal = ref(false)
+const selectingType = ref('end') // 'start' 或 'end'
 const searchKeyword = ref('')
 const estimatedFare = ref(0)
 const nearbyDrivers = ref([])
@@ -344,13 +346,46 @@ const selectQuickPlace = (name) => {
   }
 }
 
+// 打开位置选择弹窗
+const openLocationModal = (type) => {
+  selectingType.value = type
+  showLocationModal.value = true
+}
+
+// 选择地点
 const selectPlace = (place) => {
-  endAddress.value = place.name
-  endLng.value = place.lng
-  endLat.value = place.lat
+  if (selectingType.value === 'start') {
+    startAddress.value = place.name
+    startLng.value = place.lng
+    startLat.value = place.lat
+    // 更新起点标记
+    updateStartMarker()
+  } else {
+    endAddress.value = place.name
+    endLng.value = place.lng
+    endLat.value = place.lat
+  }
   showLocationModal.value = false
   searchKeyword.value = ''
-  calculateFare()
+  
+  // 如果起点和终点都有，计算费用和绘制路线
+  if (startAddress.value && endAddress.value) {
+    calculateFare()
+    updateEndMarker()
+  }
+}
+
+// 更新起点标记
+const updateStartMarker = () => {
+  if (!map || !window.AMap) return
+  
+  const AMap = window.AMap
+  
+  if (startMarker) {
+    startMarker.setPosition([startLng.value, startLat.value])
+  }
+  
+  map.setCenter([startLng.value, startLat.value])
 }
 
 const calculateFare = () => {
@@ -487,6 +522,21 @@ onUnmounted(() => {
 
 .bottom-panel {
   padding-bottom: 60px; /* 确保底部面板不被 tabbar 遮挡 */
+}
+
+.location-item {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.change-btn {
+  margin-left: auto;
+  font-size: 12px;
+  color: #6366f1;
+  padding: 4px 8px;
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 4px;
 }
 
 /* 自定义地图标记样式 */
