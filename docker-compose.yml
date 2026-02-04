@@ -72,6 +72,8 @@ services:
     build:
       context: ./frontend-admin
       dockerfile: Dockerfile
+      args:
+        VITE_AMAP_KEY: ${VITE_AMAP_KEY:-8b45a87e420a2eaece7395d276c13b3c}
     container_name: taxi-frontend-admin
     ports:
       - "8091:80"
@@ -85,6 +87,8 @@ services:
     build:
       context: ./frontend-user
       dockerfile: Dockerfile
+      args:
+        VITE_AMAP_KEY: ${VITE_AMAP_KEY:-8b45a87e420a2eaece7395d276c13b3c}
     container_name: taxi-frontend-user
     ports:
       - "8092:80"

@@ -75,27 +75,42 @@
         </div>
       </div>
 
-      <!-- 路线信息 -->
-      <div class="route-info">
-        <div class="route-point start">
-          <div class="route-marker">
-            <div class="route-dot start-dot"></div>
+      <!-- 路线信息 - 高级进度条设计 -->
+      <div class="route-timeline-card">
+        <div class="timeline-container">
+          <!-- 起点 -->
+          <div class="timeline-node">
+            <div class="node-indicator start">
+              <div class="node-ring"></div>
+              <div class="node-core"></div>
+              <div class="node-pulse" v-if="order.status === 'PENDING' || order.status === 'ACCEPTED'"></div>
+            </div>
+            <div class="node-content">
+              <span class="node-label">上车点</span>
+              <span class="node-address">{{ order.startAddress }}</span>
+            </div>
           </div>
-          <div class="route-content">
-            <div class="route-label">上车点</div>
-            <div class="route-address">{{ order.startAddress }}</div>
+          
+          <!-- 进度轨道 -->
+          <div class="timeline-track">
+            <div class="track-bg"></div>
+            <div class="track-progress" :style="{ height: progressHeight }"></div>
           </div>
-        </div>
-        <div class="route-connector">
-          <div class="connector-line"></div>
-        </div>
-        <div class="route-point end">
-          <div class="route-marker">
-            <div class="route-dot end-dot"></div>
-          </div>
-          <div class="route-content">
-            <div class="route-label">目的地</div>
-            <div class="route-address">{{ order.endAddress }}</div>
+          
+          <!-- 终点 -->
+          <div class="timeline-node">
+            <div class="node-indicator end" :class="{ completed: order.status === 'COMPLETED' }">
+              <div class="node-ring"></div>
+              <div class="node-core">
+                <svg v-if="order.status === 'COMPLETED'" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                </svg>
+              </div>
+            </div>
+            <div class="node-content">
+              <span class="node-label">目的地</span>
+              <span class="node-address">{{ order.endAddress }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -174,7 +189,9 @@
             @click="paymentMethod = 'wechat'"
           >
             <div class="method-icon wechat">
-              <span class="icon-text">微信</span>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff">
+                <path d="M9.5 4C5.36 4 2 6.69 2 10c0 1.89 1.08 3.56 2.78 4.66L4 17l2.5-1.5c.89.32 1.87.5 2.5.5.17 0 .33-.01.5-.02-.09-.32-.17-.66-.17-1.02 0-2.76 2.69-5 6-5 .34 0 .67.03 1 .07C15.87 6.58 13.03 4 9.5 4m-2 3.5c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1m4 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1M15.5 11c-2.76 0-5 1.79-5 4s2.24 4 5 4c.67 0 1.31-.11 1.89-.3L19.5 20l-.54-1.89C20.24 17.22 21 16.18 21 15c0-2.21-2.24-4-5.5-4m-1.75 2.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75m3.5 0c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75"/>
+              </svg>
             </div>
             <span class="method-name">微信支付</span>
             <div class="method-check" v-if="paymentMethod === 'wechat'">✓</div>
@@ -185,7 +202,9 @@
             @click="paymentMethod = 'alipay'"
           >
             <div class="method-icon alipay">
-              <span class="icon-text">支付宝</span>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff">
+                <path d="M21.422 15.358c-3.485-1.076-5.153-1.904-6.141-2.36a17.39 17.39 0 0 0 1.478-4.032h-3.346V7.456h4.144V6.45h-4.144V4.008h-1.674c-.262 0-.262.243-.262.243V6.45H7.293v1.006h4.185v1.51H8.186v.918h7.166a14.5 14.5 0 0 1-.892 2.55c-1.848-.693-4.125-1.266-6.28-.652-2.157.613-3.484 2.14-3.593 3.792-.11 1.653 1.048 3.529 3.375 4.039 2.327.51 4.994-.399 6.624-2.343a20.24 20.24 0 0 0 2.27 1.312c2.096 1.08 5.696 2.2 5.696 2.2l-.03-3.564zM8.7 17.4c-1.87.252-3.375-.758-3.375-2.078s1.048-2.591 2.983-2.678c1.935-.087 3.81.784 4.876 1.404C12.076 16.122 10.57 17.148 8.7 17.4z"/>
+              </svg>
             </div>
             <span class="method-name">支付宝</span>
             <div class="method-check" v-if="paymentMethod === 'alipay'">✓</div>
@@ -290,7 +309,7 @@ const route = useRoute()
 const router = useRouter()
 
 // 高德地图相关
-const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '8b45a87e420a2eaece7395d276c13b3c'
 let map = null
 let startMarker = null
 let endMarker = null
@@ -766,6 +785,31 @@ const statusDesc = computed(() => {
     CANCELLED: '订单已取消'
   }
   return map[order.value.status] || ''
+})
+
+// 进度条高度计算
+const progressHeight = computed(() => {
+  const statusProgress = {
+    PENDING: '0%',
+    ACCEPTED: '25%',
+    ARRIVED: '50%',
+    IN_PROGRESS: '75%',
+    COMPLETED: '100%',
+    CANCELLED: '0%'
+  }
+  return statusProgress[order.value.status] || '0%'
+})
+
+// 司机位置进度
+const driverProgress = computed(() => {
+  const statusPosition = {
+    PENDING: '0%',
+    ACCEPTED: '20%',
+    ARRIVED: '45%',
+    IN_PROGRESS: '70%',
+    COMPLETED: '100%'
+  }
+  return statusPosition[order.value.status] || '0%'
 })
 
 // 切换标签
@@ -1284,77 +1328,233 @@ onUnmounted(() => {
   color: #fff;
 }
 
-/* 路线信息 */
-.route-info {
-  padding: 16px;
-  background: #f8fafc;
-  border-radius: 14px;
+/* ==================== 高级路线进度条设计 ==================== */
+.route-timeline-card {
+  padding: 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-radius: 20px;
   margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.8);
 }
 
-.route-point {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.route-marker {
+.timeline-container {
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+/* 时间线节点 */
+.timeline-node {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  position: relative;
+  z-index: 2;
+}
+
+.timeline-node:first-child {
+  margin-bottom: 24px;
+}
+
+.timeline-node:last-child {
+  margin-top: 24px;
+}
+
+/* 节点指示器 */
+.node-indicator {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
   align-items: center;
-  width: 20px;
+  justify-content: center;
+  position: relative;
   flex-shrink: 0;
 }
 
-.route-dot {
-  width: 14px;
-  height: 14px;
+.node-indicator.start {
+  background: transparent;
+}
+
+.node-indicator.end {
+  background: transparent;
+}
+
+.node-indicator.end.completed {
+  background: transparent;
+}
+
+.node-ring {
+  display: none;
+}
+
+.node-core {
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 3px solid;
-  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
 }
 
-.start-dot {
-  background: #22c55e;
-  border-color: rgba(34, 197, 94, 0.3);
+.node-indicator.start .node-core {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.4);
 }
 
-.end-dot {
-  background: #ef4444;
-  border-color: rgba(239, 68, 68, 0.3);
+.node-indicator.end .node-core {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
 }
 
-.route-connector {
-  display: flex;
-  justify-content: center;
-  padding: 4px 0;
-  margin-left: 3px;
+.node-indicator.end .node-core svg {
+  width: 12px;
+  height: 12px;
+  color: #fff;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.node-indicator.end.completed .node-core {
   width: 20px;
+  height: 20px;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.connector-line {
-  width: 2px;
-  height: 24px;
-  background: linear-gradient(to bottom, #22c55e, #ef4444);
-  border-radius: 1px;
+/* 脉冲动画 */
+.node-pulse {
+  position: absolute;
+  inset: -4px;
+  border-radius: 18px;
+  border: 2px solid #22c55e;
+  animation: nodePulse 2s ease-in-out infinite;
 }
 
-.route-content {
+@keyframes nodePulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* 节点内容 */
+.node-content {
   flex: 1;
+  padding-top: 4px;
   min-width: 0;
 }
 
-.route-label {
+.node-label {
+  display: block;
   font-size: 12px;
+  font-weight: 500;
   color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
   margin-bottom: 4px;
 }
 
-.route-address {
+.node-address {
+  display: block;
   font-size: 15px;
+  font-weight: 600;
   color: #1e293b;
-  font-weight: 500;
   line-height: 1.4;
+}
+
+/* 进度轨道 */
+.timeline-track {
+  position: absolute;
+  left: 20px; /* 圆点中心(22px) - 轨道宽度一半(2px) */
+  top: 22px;  /* 从第一个圆点中心开始 */
+  bottom: 22px; /* 到第二个圆点中心结束 */
+  width: 4px;
+  z-index: 1;
+}
+
+.track-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+  border-radius: 2px;
+}
+
+.track-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg, #22c55e 0%, #6366f1 50%, #f59e0b 100%);
+  border-radius: 2px;
+  transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.track-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, 
+    rgba(255, 255, 255, 0.4) 0%, 
+    rgba(255, 255, 255, 0) 50%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  animation: trackGlow 2s ease-in-out infinite;
+}
+
+@keyframes trackGlow {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* 司机位置指示器 */
+.driver-indicator {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  transition: top 1s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 3;
+}
+
+.driver-dot {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 
+    0 4px 12px rgba(99, 102, 241, 0.4),
+    0 0 0 4px rgba(99, 102, 241, 0.2);
+  animation: driverPulse 1.5s ease-in-out infinite;
+}
+
+.driver-dot svg {
+  width: 14px;
+  height: 14px;
+  color: #fff;
+}
+
+@keyframes driverPulse {
+  0%, 100% {
+    box-shadow: 
+      0 4px 12px rgba(99, 102, 241, 0.4),
+      0 0 0 4px rgba(99, 102, 241, 0.2);
+  }
+  50% {
+    box-shadow: 
+      0 6px 16px rgba(99, 102, 241, 0.5),
+      0 0 0 8px rgba(99, 102, 241, 0.1);
+  }
 }
 
 /* 费用信息 */
@@ -1531,10 +1731,8 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.method-icon .icon-text {
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
+.method-icon svg {
+  display: block;
 }
 
 .method-icon.wechat {
@@ -1567,18 +1765,19 @@ onUnmounted(() => {
 
 .payment-actions {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 12px;
+  align-items: stretch;
 }
 
 .pay-btn {
-  width: 100%;
+  flex: 1;
   height: 50px;
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
   border: none;
   border-radius: 14px;
   color: #fff;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -1593,13 +1792,20 @@ onUnmounted(() => {
 }
 
 .cancel-btn {
-  width: 100%;
-  height: 44px;
-  background: transparent;
-  border: none;
+  flex: 0.6;
+  height: 50px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
   color: #64748b;
   font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cancel-btn:active {
+  background: #e2e8f0;
 }
 
 /* 评价弹窗 */

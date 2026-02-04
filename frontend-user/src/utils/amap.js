@@ -1,9 +1,9 @@
 /**
  * 高德地图工具类
- * Key: af5d145be44ad1514adcdf818f749d3d
+ * Key 从环境变量读取
  */
 
-const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '8b45a87e420a2eaece7395d276c13b3c'
 const AMAP_VERSION = '2.0'
 
 // 加载高德地图 JS API

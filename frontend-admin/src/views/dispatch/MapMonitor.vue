@@ -121,7 +121,7 @@ import { Refresh, FullScreen, Location, Loading } from '@element-plus/icons-vue'
 import { api } from '@/api'
 import { ElMessage } from 'element-plus'
 
-const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '8b45a87e420a2eaece7395d276c13b3c'
 const mapRef = ref(null)
 const mapLoading = ref(true)
 const selectedDriver = ref(null)

@@ -368,6 +368,13 @@ Page({
           modalOrder: null
         })
         
+        // 初始化地图显示
+        setTimeout(() => {
+          self.initMap()
+          self.updateMapDisplay()
+          self.simulateDriverMovement()
+        }, 300)
+        
         wx.showToast({ title: '接单成功', icon: 'success' })
       } else {
         wx.showToast({ title: res.message || '接单失败', icon: 'none' })
@@ -394,6 +401,13 @@ Page({
         showOrderModal: false,
         modalOrder: null
       })
+      
+      // 初始化地图显示
+      setTimeout(() => {
+        self.initMap()
+        self.updateMapDisplay()
+        self.simulateDriverMovement()
+      }, 300)
       
       wx.showToast({ title: '接单成功', icon: 'success' })
     })
@@ -439,21 +453,40 @@ Page({
 
   // 到达上车点
   arrivePickup() {
+    const self = this
     wx.showModal({
       title: '确认到达',
       content: '确认已到达上车点吗？',
       success: (res) => {
         if (res.confirm) {
           // 通过WebSocket通知乘客
-          wsClient.updateStatus(this.data.currentOrder.id, 'ARRIVED')
+          wsClient.updateStatus(self.data.currentOrder.id, 'ARRIVED')
 
           const currentOrder = {
-            ...this.data.currentOrder,
+            ...self.data.currentOrder,
             status: 'ARRIVED'
           }
           
+          // 将司机位置设置到上车点
+          const startPos = {
+            lat: currentOrder.startLat || 21.2000,
+            lng: currentOrder.startLng || 110.3600
+          }
+          
           wx.setStorageSync('current_order', currentOrder)
-          this.setData({ currentOrder })
+          self.setData({ 
+            currentOrder,
+            driverLocation: startPos
+          })
+          
+          // 停止之前的移动模拟
+          if (self.movementTimer) {
+            clearInterval(self.movementTimer)
+            self.movementTimer = null
+          }
+          
+          // 更新地图显示
+          self.updateMapDisplay()
           
           wx.showToast({ title: '已通知乘客', icon: 'success' })
         }
@@ -463,26 +496,33 @@ Page({
 
   // 开始行程
   startTrip() {
+    const self = this
     wx.showModal({
       title: '开始行程',
       content: '乘客已上车，确认开始行程吗？',
       success: (res) => {
         if (res.confirm) {
           // 通过WebSocket通知乘客
-          wsClient.updateStatus(this.data.currentOrder.id, 'IN_PROGRESS')
+          wsClient.updateStatus(self.data.currentOrder.id, 'IN_PROGRESS')
 
           const currentOrder = {
-            ...this.data.currentOrder,
+            ...self.data.currentOrder,
             status: 'IN_PROGRESS'
           }
           
           wx.setStorageSync('current_order', currentOrder)
-          this.setData({ currentOrder })
+          self.setData({ currentOrder })
+          
+          // 更新地图显示
+          self.updateMapDisplay()
+          
+          // 开始模拟向目的地移动
+          self.simulateDriverMovement()
           
           wx.showToast({ title: '行程开始', icon: 'success' })
           
           // 开始位置上报
-          this.startLocationReport()
+          self.startLocationReport()
         }
       }
     })
@@ -568,111 +608,134 @@ Page({
     const startPos = { lat: order.startLat || 21.2000, lng: order.startLng || 110.3600 }
     const endPos = { lat: order.endLat || 21.1968, lng: order.endLng || 110.3916 }
     const driverPos = this.data.driverLocation
+    const isInProgress = order.status === 'IN_PROGRESS'
 
-    // 构建标记点（使用 callout 显示文字信息）
+    // 构建标记点 - 清晰的圆形标记
     const markers = [
-      // 司机位置 - 黄色背景
+      // 司机位置 - 大的黄色出租车标记
       {
         id: 1,
         latitude: driverPos.lat,
         longitude: driverPos.lng,
-        width: 40,
-        height: 40,
+        width: 50,
+        height: 50,
+        anchor: { x: 0.5, y: 0.5 },
         callout: {
-          content: '🚕 司机',
-          color: '#92400e',
-          fontSize: 14,
+          content: '司机位置',
+          color: '#1f2937',
+          fontSize: 12,
           fontWeight: 'bold',
-          borderRadius: 20,
-          padding: 10,
+          borderRadius: 8,
+          padding: 6,
           bgColor: '#fef3c7',
           borderColor: '#f59e0b',
-          borderWidth: 2,
+          borderWidth: 1,
           display: 'ALWAYS',
+          textAlign: 'center',
+          anchorY: -5
+        },
+        label: {
+          content: '🚕',
+          fontSize: 28,
+          anchorX: 0,
+          anchorY: -14,
           textAlign: 'center'
         }
       },
-      // 上车点 - 蓝色背景
-      {
-        id: 2,
-        latitude: startPos.lat,
-        longitude: startPos.lng,
-        width: 30,
-        height: 30,
-        callout: {
-          content: '📍 上车点',
-          color: '#4338ca',
-          fontSize: 13,
-          fontWeight: 'bold',
-          borderRadius: 16,
-          padding: 8,
-          bgColor: '#e0e7ff',
-          borderColor: '#6366f1',
-          borderWidth: 2,
-          display: 'ALWAYS',
-          textAlign: 'center'
-        }
-      },
-      // 目的地 - 红色背景
+      // 目的地 - 橙色标记
       {
         id: 3,
         latitude: endPos.lat,
         longitude: endPos.lng,
-        width: 30,
-        height: 30,
+        width: 40,
+        height: 40,
+        anchor: { x: 0.5, y: 0.5 },
         callout: {
-          content: '🏁 目的地',
-          color: '#b91c1c',
-          fontSize: 13,
+          content: '目的地',
+          color: '#9a3412',
+          fontSize: 12,
           fontWeight: 'bold',
-          borderRadius: 16,
-          padding: 8,
-          bgColor: '#fee2e2',
-          borderColor: '#ef4444',
-          borderWidth: 2,
+          borderRadius: 8,
+          padding: 6,
+          bgColor: '#fed7aa',
+          borderColor: '#f59e0b',
+          borderWidth: 1,
           display: 'ALWAYS',
+          textAlign: 'center',
+          anchorY: -5
+        },
+        label: {
+          content: '🏁',
+          fontSize: 24,
+          anchorX: 0,
+          anchorY: -12,
           textAlign: 'center'
         }
       }
     ]
+
+    // 行程未开始时显示上车点标记
+    if (!isInProgress) {
+      markers.push({
+        id: 2,
+        latitude: startPos.lat,
+        longitude: startPos.lng,
+        width: 40,
+        height: 40,
+        anchor: { x: 0.5, y: 0.5 },
+        callout: {
+          content: '乘客上车点',
+          color: '#166534',
+          fontSize: 12,
+          fontWeight: 'bold',
+          borderRadius: 8,
+          padding: 6,
+          bgColor: '#dcfce7',
+          borderColor: '#22c55e',
+          borderWidth: 1,
+          display: 'ALWAYS',
+          textAlign: 'center',
+          anchorY: -5
+        },
+        label: {
+          content: '📍',
+          fontSize: 24,
+          anchorX: 0,
+          anchorY: -12,
+          textAlign: 'center'
+        }
+      })
+    }
 
     // 构建路线
     let polyline = []
     
     if (order.status === 'ACCEPTED') {
       // 司机前往上车点
-      // 生成模拟路径点（更平滑的路线）
       const pathPoints = this.generatePathPoints(driverPos, startPos, 10)
       polyline = [
-        // 已行驶路线（实线）
         {
-          points: pathPoints.slice(0, Math.ceil(pathPoints.length * 0.3)),
-          color: '#94a3b8',
-          width: 6,
-          dottedLine: false,
-          arrowLine: false
-        },
-        // 待行驶路线（带箭头）
-        {
-          points: pathPoints.slice(Math.floor(pathPoints.length * 0.3) - 1),
+          points: pathPoints,
           color: '#6366f1',
-          width: 6,
+          width: 8,
           dottedLine: false,
-          arrowLine: true
+          arrowLine: true,
+          borderColor: '#4338ca',
+          borderWidth: 1
         }
       ]
     } else if (order.status === 'IN_PROGRESS') {
       // 行驶中，从司机当前位置到目的地
-      // 生成模拟路径点
       const pathPoints = this.generatePathPoints(driverPos, endPos, 15)
       polyline = [
-        // 待行驶路线
         {
           points: pathPoints,
-          color: '#10b981',
-          width: 6,
+          color: '#22c55e',
+          width: 8,
           dottedLine: false,
-          arrowLine: true
+          arrowLine: true,
+          borderColor: '#16a34a',
+          borderWidth: 1
         }
       ]
     } else if (order.status === 'ARRIVED') {
@@ -681,21 +744,37 @@ Page({
       polyline = [{
         points: pathPoints,
         color: '#f59e0b',
-        width: 5,
+        width: 6,
         dottedLine: true,
         arrowLine: false
       }]
     }
 
-    // 计算地图中心点
-    const centerLat = (driverPos.lat + startPos.lat) / 2
-    const centerLng = (driverPos.lng + startPos.lng) / 2
+    // 计算地图中心点和缩放级别以显示所有标记
+    // 行程中只显示司机和目的地
+    const pointsToInclude = isInProgress 
+      ? [driverPos, endPos]
+      : [driverPos, startPos, endPos]
+    
+    const allLats = pointsToInclude.map(p => p.lat)
+    const allLngs = pointsToInclude.map(p => p.lng)
+    const centerLat = (Math.min(...allLats) + Math.max(...allLats)) / 2
+    const centerLng = (Math.min(...allLngs) + Math.max(...allLngs)) / 2
 
     this.setData({
       mapMarkers: markers,
       mapPolyline: polyline,
-      mapCenter: { lat: centerLat, lng: centerLng }
+      mapCenter: { lat: centerLat, lng: centerLng },
+      mapScale: 14
     })
+
+    // 让地图自适应显示所有标记点
+    if (this.mapCtx) {
+      this.mapCtx.includePoints({
+        points: pointsToInclude.map(p => ({ latitude: p.lat, longitude: p.lng })),
+        padding: [60, 60, 60, 60]
+      })
+    }
   },
 
   // 生成路径点（模拟道路走向）

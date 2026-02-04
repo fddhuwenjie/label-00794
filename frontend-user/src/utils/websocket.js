@@ -8,12 +8,15 @@ class WebSocketClient {
     this.ws = null
     this.url = ''
     this.reconnectAttempts = 0
-    this.maxReconnectAttempts = 5
-    this.reconnectDelay = 3000
+    this.maxReconnectAttempts = 10
+    this.reconnectDelay = 2000
+    this.maxReconnectDelay = 30000
     this.listeners = new Map()
     this.isConnected = false
     this.userId = null
     this.pingTimer = null
+    this.pongTimeout = null
+    this.lastPongTime = 0
   }
 
   /**
@@ -22,12 +25,19 @@ class WebSocketClient {
   connect(userId = 'passenger_' + Date.now()) {
     this.userId = userId
     
-    // 获取WebSocket URL
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const host = window.location.hostname
-    const port = '8080' // 后端端口
-    // 后端context-path是/api，所以WebSocket路径是/api/ws/order
-    this.url = `${protocol}//${host}:${port}/api/ws/order`
+    // 从环境变量获取 WebSocket URL，或自动生成
+    const wsUrlFromEnv = import.meta.env.VITE_WS_URL
+    
+    if (wsUrlFromEnv) {
+      this.url = wsUrlFromEnv
+    } else {
+      // 自动根据当前域名生成
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const host = window.location.hostname
+      const port = '8080' // 后端端口
+      // 后端context-path是/api，所以WebSocket路径是/api/ws/order
+      this.url = `${protocol}//${host}:${port}/api/ws/order`
+    }
     
     console.log('正在连接WebSocket:', this.url)
     
@@ -66,6 +76,13 @@ class WebSocketClient {
     this.ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
+        
+        // 处理pong响应
+        if (data.type === 'pong') {
+          this.handlePong()
+          return
+        }
+        
         console.log('收到WebSocket消息:', data)
         
         // 触发对应类型的事件
@@ -186,12 +203,38 @@ class WebSocketClient {
 
   /**
    * 启动心跳
+   * 每15秒发送一次ping，如果5秒内没收到pong则认为连接断开
    */
   startPing() {
     this.stopPing()
+    this.lastPongTime = Date.now()
+    
     this.pingTimer = setInterval(() => {
-      this.send({ type: 'ping' })
-    }, 30000)
+      // 检查上次pong时间，超过45秒没收到pong则重连
+      if (Date.now() - this.lastPongTime > 45000) {
+        console.warn('WebSocket心跳超时，尝试重连')
+        this.ws?.close()
+        return
+      }
+      
+      if (this.send({ type: 'ping' })) {
+        // 设置pong超时检查
+        this.pongTimeout = setTimeout(() => {
+          console.warn('未收到pong响应')
+        }, 5000)
+      }
+    }, 15000)
+  }
+
+  /**
+   * 处理pong响应
+   */
+  handlePong() {
+    this.lastPongTime = Date.now()
+    if (this.pongTimeout) {
+      clearTimeout(this.pongTimeout)
+      this.pongTimeout = null
+    }
   }
 
   /**
@@ -202,22 +245,38 @@ class WebSocketClient {
       clearInterval(this.pingTimer)
       this.pingTimer = null
     }
+    if (this.pongTimeout) {
+      clearTimeout(this.pongTimeout)
+      this.pongTimeout = null
+    }
   }
 
   /**
-   * 计划重连
+   * 计划重连（指数退避）
    */
   scheduleReconnect() {
     if (this.reconnectAttempts < this.maxReconnectAttempts) {
       this.reconnectAttempts++
-      console.log(`将在 ${this.reconnectDelay}ms 后尝试重连 (${this.reconnectAttempts}/${this.maxReconnectAttempts})`)
+      // 指数退避：2s, 4s, 8s, 16s... 最大30s
+      const delay = Math.min(
+        this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1),
+        this.maxReconnectDelay
+      )
+      console.log(`将在 ${delay}ms 后尝试重连 (${this.reconnectAttempts}/${this.maxReconnectAttempts})`)
       
       setTimeout(() => {
-        this.connect(this.userId)
-      }, this.reconnectDelay)
+        if (!this.isConnected) {
+          this.connect(this.userId)
+        }
+      }, delay)
     } else {
       console.error('WebSocket重连失败，已达最大尝试次数')
       this.emit('reconnect_failed')
+      // 60秒后重置重连计数，允许再次尝试
+      setTimeout(() => {
+        this.reconnectAttempts = 0
+        console.log('重连计数已重置，可再次尝试连接')
+      }, 60000)
     }
   }
 

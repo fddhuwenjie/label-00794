@@ -185,7 +185,7 @@ import { ElMessage } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
-const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '8b45a87e420a2eaece7395d276c13b3c'
 const loading = ref(false)
 const mapLoading = ref(true)
 const queryType = ref('driver')

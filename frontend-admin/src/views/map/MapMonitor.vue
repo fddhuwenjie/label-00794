@@ -87,7 +87,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { mapApi } from '@/api'
 import { Loading } from '@element-plus/icons-vue'
 
-const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '8b45a87e420a2eaece7395d276c13b3c'
 const onlineDrivers = ref([])
 const selectedDriver = ref(null)
 const mapLoading = ref(true)

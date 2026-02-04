@@ -174,13 +174,34 @@
 .section-action {
   display: flex;
   align-items: center;
-  gap: 6rpx;
-  font-size: 26rpx;
+  gap: 10rpx;
+  padding: 12rpx 20rpx;
+  background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+  border-radius: 24rpx;
+  font-size: 24rpx;
+  font-weight: 500;
   color: #6366f1;
+  box-shadow: 0 2rpx 8rpx rgba(99, 102, 241, 0.15);
+  transition: all 0.2s;
+}
+
+.section-action:active {
+  transform: scale(0.95);
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
 }
 
 .refresh-icon {
-  font-size: 28rpx;
+  font-size: 26rpx;
+  animation: none;
+}
+
+.section-action:active .refresh-icon {
+  animation: spin 0.5s linear;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* 订单滚动区域 */
@@ -428,354 +449,296 @@
   color: #64748b;
 }
 
-/* ==================== 当前订单 - 全新设计 ==================== */
-.order-card-wrapper {
-  margin-top: 20rpx;
-  border-radius: 32rpx;
-  overflow: hidden;
-  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.08);
+/* ==================== 当前订单 - 精致简洁设计 ==================== */
+.active-order-wrapper {
+  margin-top: 24rpx;
+  padding: 0 24rpx;
 }
 
-/* 顶部渐变区域 */
-.order-top-section {
-  background: linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  padding: 40rpx 32rpx 48rpx;
-  position: relative;
+/* 地图区域 */
+.map-area {
+  width: calc(100% + 48rpx);
+  margin-left: -24rpx;
+  height: 400rpx;
   overflow: hidden;
 }
 
-.order-top-section::before {
-  content: '';
-  position: absolute;
-  top: -100rpx;
-  right: -100rpx;
-  width: 300rpx;
-  height: 300rpx;
-  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
-  border-radius: 50%;
+.full-map {
+  width: 100%;
+  height: 100%;
 }
 
-.order-top-section::after {
-  content: '';
-  position: absolute;
-  bottom: -50rpx;
-  left: -50rpx;
-  width: 200rpx;
-  height: 200rpx;
-  background: radial-gradient(circle, rgba(79,172,254,0.15) 0%, transparent 70%);
-  border-radius: 50%;
-}
-
-/* 状态标签 */
-.order-status-chip {
-  display: inline-flex;
+/* 状态卡片 */
+.status-card {
+  display: flex;
   align-items: center;
-  gap: 12rpx;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
-  padding: 12rpx 24rpx;
-  border-radius: 40rpx;
-  margin-bottom: 32rpx;
+  justify-content: space-between;
+  margin: 20rpx 0;
+  padding: 24rpx 28rpx;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  border-radius: 20rpx;
+  box-shadow: 0 8rpx 24rpx rgba(30, 27, 75, 0.3);
 }
 
-.status-indicator {
+.status-left {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.status-indicator-dot {
   width: 14rpx;
   height: 14rpx;
-  background: #4ade80;
   border-radius: 50%;
-  box-shadow: 0 0 16rpx rgba(74, 222, 128, 0.8);
-  animation: pulseGlow 2s ease-in-out infinite;
+  background: #4ade80;
+  box-shadow: 0 0 10rpx #4ade80;
 }
 
-@keyframes pulseGlow {
-  0%, 100% { 
-    box-shadow: 0 0 16rpx rgba(74, 222, 128, 0.8);
-    transform: scale(1);
-  }
-  50% { 
-    box-shadow: 0 0 24rpx rgba(74, 222, 128, 1);
-    transform: scale(1.1);
-  }
+.status-indicator-dot.IN_PROGRESS {
+  background: #60a5fa;
+  box-shadow: 0 0 10rpx #60a5fa;
 }
 
-.order-status-chip text {
-  font-size: 26rpx;
-  font-weight: 500;
+.status-indicator-dot.ARRIVED {
+  background: #fbbf24;
+  box-shadow: 0 0 10rpx #fbbf24;
+}
+
+.status-label {
+  font-size: 28rpx;
   color: #fff;
-  letter-spacing: 1rpx;
+  font-weight: 600;
 }
 
-/* 费用展示 */
-.fare-showcase {
+.status-right {
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  margin-bottom: 8rpx;
 }
 
-.fare-currency {
-  font-size: 48rpx;
-  font-weight: 700;
-  color: #4fc3f7;
+.price-symbol {
+  font-size: 32rpx;
+  color: #67e8f9;
+  font-weight: 600;
   margin-right: 4rpx;
 }
 
-.fare-amount {
-  font-size: 96rpx;
-  font-weight: 800;
+.price-value {
+  font-size: 56rpx;
   color: #fff;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -4rpx;
-  text-shadow: 0 4rpx 20rpx rgba(0,0,0,0.3);
 }
 
-.fare-label {
-  display: block;
-  text-align: center;
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.6);
-  letter-spacing: 4rpx;
-}
-
-/* 主内容卡片 */
-.order-content-card {
+/* 订单详情卡片 */
+.order-detail-card {
   background: #fff;
-  padding: 32rpx;
-  margin-top: -24rpx;
-  border-radius: 32rpx 32rpx 0 0;
-  position: relative;
-  z-index: 10;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
 }
 
-/* 路线信息 */
-.route-info-section {
-  padding: 8rpx 0;
-}
-
-.location-item {
+/* 路线时间线区域 */
+.route-timeline-section {
   display: flex;
-  align-items: flex-start;
-  gap: 24rpx;
+  gap: 20rpx;
 }
 
-.location-marker {
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 16rpx;
+.timeline-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 28rpx;
+  flex-shrink: 0;
+  padding: 6rpx 0;
+}
+
+.track-dot {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.track-dot.start {
+  background: #22c55e;
+  box-shadow: 0 0 0 6rpx rgba(34, 197, 94, 0.2);
+}
+
+.track-dot.end {
+  background: #f59e0b;
+  box-shadow: 0 0 0 6rpx rgba(245, 158, 11, 0.2);
+}
+
+.track-line-container {
+  flex: 1;
+  width: 4rpx;
+  background: #e5e7eb;
+  border-radius: 2rpx;
+  position: relative;
+  margin: 4rpx 0;
+  min-height: 60rpx;
+}
+
+.track-line-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg, #22c55e 0%, #6366f1 50%, #f59e0b 100%);
+  border-radius: 2rpx;
+  transition: height 0.3s ease;
+}
+
+.timeline-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 120rpx;
+}
+
+.timeline-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.item-label {
+  font-size: 22rpx;
+  color: #9ca3af;
+}
+
+.item-address {
+  font-size: 30rpx;
+  color: #1f2937;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 分隔线 */
+.divider {
+  height: 1rpx;
+  background: #f1f5f9;
+  margin: 24rpx 0;
+}
+
+/* 乘客信息 */
+.passenger-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.passenger-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.location-marker.start {
-  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
-}
-
-.location-marker.start .marker-dot {
-  width: 20rpx;
-  height: 20rpx;
-  background: #22c55e;
-  border-radius: 50%;
-}
-
-.location-marker.end {
-  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
-}
-
-.location-marker.end .marker-dot {
-  width: 20rpx;
-  height: 20rpx;
-  background: #ef4444;
-  border-radius: 50%;
-}
-
-.location-detail {
-  flex: 1;
-  padding-top: 4rpx;
-}
-
-.location-label {
-  display: block;
-  font-size: 24rpx;
-  color: #9ca3af;
-  margin-bottom: 8rpx;
-}
-
-.location-address {
-  display: block;
-  font-size: 32rpx;
-  color: #111827;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-/* 连接线 */
-.route-connector {
-  padding: 12rpx 0 12rpx 22rpx;
-}
-
-.connector-dots {
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-}
-
-.connector-dots .dot {
-  width: 6rpx;
-  height: 6rpx;
-  background: #d1d5db;
-  border-radius: 50%;
-}
-
-/* 分隔线 */
-.section-divider {
-  height: 2rpx;
-  background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
-  margin: 28rpx 0;
-}
-
-/* 乘客信息 */
-.passenger-info-section {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.passenger-profile {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-}
-
-.avatar-circle {
-  width: 96rpx;
-  height: 96rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.3);
-}
-
-.avatar-circle text {
-  font-size: 40rpx;
+.passenger-avatar text {
+  font-size: 34rpx;
   font-weight: 700;
   color: #fff;
 }
 
-.passenger-detail {
+.passenger-details {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
+  gap: 4rpx;
 }
 
-.passenger-name {
-  font-size: 34rpx;
+.p-name {
+  font-size: 30rpx;
   font-weight: 700;
-  color: #111827;
+  color: #1f2937;
 }
 
-.passenger-phone {
-  font-size: 28rpx;
+.p-phone {
+  font-size: 26rpx;
   color: #6b7280;
 }
 
-/* 联系按钮 */
-.contact-action {
+.call-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8rpx;
+  gap: 6rpx;
+  padding: 12rpx 20rpx;
+  background: #eff6ff;
+  border-radius: 16rpx;
 }
 
-.contact-icon-wrap {
-  width: 88rpx;
-  height: 88rpx;
-  background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
-  border-radius: 24rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
+.call-btn:active {
+  background: #dbeafe;
 }
 
-.contact-icon-wrap:active {
-  transform: scale(0.95);
+.call-emoji {
+  font-size: 32rpx;
 }
 
-.contact-icon {
-  font-size: 40rpx;
-}
-
-.contact-text {
-  font-size: 24rpx;
-  color: #0891b2;
+.call-text {
+  font-size: 22rpx;
+  color: #3b82f6;
   font-weight: 600;
 }
 
-/* 操作栏 */
-.action-bar {
+/* 底部按钮 */
+.action-btns {
   display: flex;
-  gap: 20rpx;
-  padding: 24rpx 32rpx 32rpx;
-  background: #fff;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-.action-btn {
+.btn {
   flex: 1;
-  height: 108rpx;
-  border-radius: 24rpx;
+  height: 96rpx;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12rpx;
   font-size: 30rpx;
   font-weight: 600;
-  transition: all 0.2s ease;
+  transition: all 0.15s;
 }
 
-.action-btn .btn-icon {
-  font-size: 36rpx;
+.btn:active {
+  transform: scale(0.98);
 }
 
-.action-btn.secondary {
+.btn-outline {
   background: #f3f4f6;
   color: #374151;
 }
 
-.action-btn.secondary:active {
+.btn-outline:active {
   background: #e5e7eb;
 }
 
-.action-btn.primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.btn-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
   color: #fff;
-  box-shadow: 0 12rpx 32rpx rgba(102, 126, 234, 0.4);
+  box-shadow: 0 6rpx 20rpx rgba(99, 102, 241, 0.35);
 }
 
-.action-btn.success {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+.btn-success {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
   color: #fff;
-  box-shadow: 0 12rpx 32rpx rgba(16, 185, 129, 0.4);
+  box-shadow: 0 6rpx 20rpx rgba(34, 197, 94, 0.35);
 }
 
-.action-btn.warning {
+.btn-warning {
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #fff;
-  box-shadow: 0 12rpx 32rpx rgba(245, 158, 11, 0.4);
-}
-
-.action-btn.primary:active,
-.action-btn.success:active,
-.action-btn.warning:active {
-  transform: scale(0.98);
-  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.2);
-}
-
-.btn-icon {
-  font-size: 32rpx;
+  box-shadow: 0 6rpx 20rpx rgba(245, 158, 11, 0.35);
 }
 
 /* 离线状态 */

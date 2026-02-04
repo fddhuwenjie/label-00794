@@ -140,7 +140,7 @@ let startMarker = null
 let endMarker = null
 let driverMarkers = []
 let polyline = null
-const AMAP_KEY = '8b45a87e420a2eaece7395d276c13b3c'
+const AMAP_KEY = import.meta.env.VITE_AMAP_KEY || '8b45a87e420a2eaece7395d276c13b3c'
 
 // 加载高德地图
 const loadAMap = () => {
