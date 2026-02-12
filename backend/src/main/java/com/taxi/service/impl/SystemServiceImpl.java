@@ -1,6 +1,5 @@
 package com.taxi.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.taxi.dto.GeofenceDTO;
 import com.taxi.dto.SystemConfigDTO;
 import com.taxi.entity.District;
@@ -11,45 +10,41 @@ import com.taxi.mapper.DistrictMapper;
 import com.taxi.mapper.GeofenceMapper;
 import com.taxi.mapper.SystemConfigMapper;
 import com.taxi.service.SystemService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 /**
- * 系统服务实现
+ * 系统服务实现 - SSM架构
  */
 @Service
-@RequiredArgsConstructor
 public class SystemServiceImpl implements SystemService {
 
-    private final SystemConfigMapper systemConfigMapper;
-    private final DistrictMapper districtMapper;
-    private final GeofenceMapper geofenceMapper;
+    @Autowired
+    private SystemConfigMapper systemConfigMapper;
+    @Autowired
+    private DistrictMapper districtMapper;
+    @Autowired
+    private GeofenceMapper geofenceMapper;
 
     @Override
     public List<SystemConfig> getAllConfigs() {
-        return systemConfigMapper.selectList(null);
+        return systemConfigMapper.selectAll();
     }
 
     @Override
     public String getConfigValue(String key) {
-        SystemConfig config = systemConfigMapper.selectOne(
-                new LambdaQueryWrapper<SystemConfig>()
-                        .eq(SystemConfig::getConfigKey, key)
-        );
+        SystemConfig config = systemConfigMapper.selectByKey(key);
         return config != null ? config.getConfigValue() : null;
     }
 
     @Override
     @Transactional
     public void saveConfig(SystemConfigDTO dto) {
-        SystemConfig existing = systemConfigMapper.selectOne(
-                new LambdaQueryWrapper<SystemConfig>()
-                        .eq(SystemConfig::getConfigKey, dto.getConfigKey())
-        );
+        SystemConfig existing = systemConfigMapper.selectByKey(dto.getConfigKey());
 
         if (existing != null) {
             existing.setConfigValue(dto.getConfigValue());
@@ -73,19 +68,12 @@ public class SystemServiceImpl implements SystemService {
 
     @Override
     public List<District> getAllDistricts() {
-        return districtMapper.selectList(
-                new LambdaQueryWrapper<District>()
-                        .orderByAsc(District::getSort)
-        );
+        return districtMapper.selectAll();
     }
 
     @Override
     public List<District> getChildDistricts(Long parentId) {
-        return districtMapper.selectList(
-                new LambdaQueryWrapper<District>()
-                        .eq(District::getParentId, parentId)
-                        .orderByAsc(District::getSort)
-        );
+        return districtMapper.selectByParentId(parentId);
     }
 
     @Override

@@ -1,7 +1,5 @@
 package com.taxi.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.taxi.common.PageResult;
 import com.taxi.dto.DriverAuditDTO;
 import com.taxi.dto.DriverQueryDTO;
@@ -13,55 +11,42 @@ import com.taxi.mapper.VehicleMapper;
 import com.taxi.service.DriverService;
 import com.taxi.vo.DriverVO;
 import com.taxi.vo.VehicleVO;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 司机服务实现
+ * 司机服务实现 - SSM架构
  */
 @Service
-@RequiredArgsConstructor
 public class DriverServiceImpl implements DriverService {
 
-    private final DriverMapper driverMapper;
-    private final VehicleMapper vehicleMapper;
+    @Autowired
+    private DriverMapper driverMapper;
+    @Autowired
+    private VehicleMapper vehicleMapper;
 
     @Override
     public PageResult<DriverVO> page(DriverQueryDTO dto) {
-        Page<Driver> page = new Page<>(dto.getPageNum(), dto.getPageSize());
+        int offset = (dto.getPageNum() - 1) * dto.getPageSize();
         
-        LambdaQueryWrapper<Driver> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Driver::getDeleted, 0);
+        List<Driver> drivers = driverMapper.selectPage(offset, dto.getPageSize(),
+                dto.getName(), dto.getPhone(), dto.getAuditStatus(), dto.getWorkStatus());
         
-        if (StringUtils.hasText(dto.getName())) {
-            wrapper.like(Driver::getName, dto.getName());
-        }
-        if (StringUtils.hasText(dto.getPhone())) {
-            wrapper.like(Driver::getPhone, dto.getPhone());
-        }
-        if (StringUtils.hasText(dto.getAuditStatus())) {
-            wrapper.eq(Driver::getAuditStatus, dto.getAuditStatus());
-        }
-        if (StringUtils.hasText(dto.getWorkStatus())) {
-            wrapper.eq(Driver::getWorkStatus, dto.getWorkStatus());
-        }
+        long total = driverMapper.countPage(dto.getName(), dto.getPhone(),
+                dto.getAuditStatus(), dto.getWorkStatus());
         
-        wrapper.orderByDesc(Driver::getCreateTime);
-        
-        Page<Driver> result = driverMapper.selectPage(page, wrapper);
-        
-        List<DriverVO> records = result.getRecords().stream()
+        List<DriverVO> records = drivers.stream()
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
         
-        return new PageResult<>(records, result.getTotal(), result.getSize(), result.getCurrent());
+        return new PageResult<>(records, total, dto.getPageSize(), dto.getPageNum());
     }
 
     @Override
@@ -75,11 +60,7 @@ public class DriverServiceImpl implements DriverService {
 
     @Override
     public DriverVO getByUserId(Long userId) {
-        Driver driver = driverMapper.selectOne(
-                new LambdaQueryWrapper<Driver>()
-                        .eq(Driver::getUserId, userId)
-                        .eq(Driver::getDeleted, 0)
-        );
+        Driver driver = driverMapper.selectByUserId(userId);
         if (driver == null) {
             return null;
         }
@@ -123,12 +104,8 @@ public class DriverServiceImpl implements DriverService {
 
     @Override
     public List<DriverVO> getOnlineDrivers() {
-        List<Driver> drivers = driverMapper.selectList(
-                new LambdaQueryWrapper<Driver>()
-                        .eq(Driver::getWorkStatus, "ONLINE")
-                        .eq(Driver::getAuditStatus, "APPROVED")
-                        .eq(Driver::getDeleted, 0)
-        );
+        List<String> workStatusList = Arrays.asList("ONLINE");
+        List<Driver> drivers = driverMapper.selectByAuditStatusAndWorkStatusIn("APPROVED", workStatusList);
         
         return drivers.stream()
                 .map(this::convertToVO)
@@ -137,11 +114,7 @@ public class DriverServiceImpl implements DriverService {
 
     @Override
     public long countPending() {
-        return driverMapper.selectCount(
-                new LambdaQueryWrapper<Driver>()
-                        .eq(Driver::getAuditStatus, "PENDING")
-                        .eq(Driver::getDeleted, 0)
-        );
+        return driverMapper.countPending();
     }
 
     private DriverVO convertToVO(Driver driver) {
@@ -149,11 +122,7 @@ public class DriverServiceImpl implements DriverService {
         BeanUtils.copyProperties(driver, vo);
         
         // 获取绑定的车辆
-        Vehicle vehicle = vehicleMapper.selectOne(
-                new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getDriverId, driver.getId())
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        Vehicle vehicle = vehicleMapper.selectByDriverId(driver.getId());
         if (vehicle != null) {
             VehicleVO vehicleVO = new VehicleVO();
             BeanUtils.copyProperties(vehicle, vehicleVO);

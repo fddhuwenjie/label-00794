@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.taxi.mapper.DriverTrackMapper">
+
+    <resultMap id="BaseResultMap" type="DriverTrack">
+        <id column="id" property="id"/>
+        <result column="driver_id" property="driverId"/>
+        <result column="order_id" property="orderId"/>
+        <result column="lng" property="lng"/>
+        <result column="lat" property="lat"/>
+        <result column="speed" property="speed"/>
+        <result column="record_time" property="recordTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, driver_id, order_id, lng, lat, speed, record_time
+    </sql>
+
+    <insert id="insert" parameterType="DriverTrack" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO driver_track (driver_id, order_id, lng, lat, speed, record_time)
+        VALUES (#{driverId}, #{orderId}, #{lng}, #{lat}, #{speed}, #{recordTime})
+    </insert>
+
+    <insert id="batchInsert" parameterType="list">
+        INSERT INTO driver_track (driver_id, order_id, lng, lat, speed, record_time) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.driverId}, #{item.orderId}, #{item.lng}, #{item.lat}, #{item.speed}, #{item.recordTime})
+        </foreach>
+    </insert>
+
+    <select id="selectByOrderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver_track WHERE order_id = #{orderId} ORDER BY record_time
+    </select>
+
+    <select id="selectByDriverIdAndTime" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver_track
+        WHERE driver_id = #{driverId} AND record_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY record_time
+    </select>
+
+</mapper>

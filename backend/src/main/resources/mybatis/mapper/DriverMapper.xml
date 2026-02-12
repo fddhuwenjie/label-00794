@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.taxi.mapper.DriverMapper">
+
+    <resultMap id="BaseResultMap" type="Driver">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="name" property="name"/>
+        <result column="phone" property="phone"/>
+        <result column="id_card" property="idCard"/>
+        <result column="id_card_front" property="idCardFront"/>
+        <result column="id_card_back" property="idCardBack"/>
+        <result column="license_no" property="licenseNo"/>
+        <result column="license_image" property="licenseImage"/>
+        <result column="qualification_no" property="qualificationNo"/>
+        <result column="qualification_image" property="qualificationImage"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="work_status" property="workStatus"/>
+        <result column="rating" property="rating"/>
+        <result column="total_orders" property="totalOrders"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, name, phone, id_card, id_card_front, id_card_back, license_no, license_image,
+        qualification_no, qualification_image, audit_status, audit_remark, audit_time,
+        work_status, rating, total_orders, create_time, update_time, deleted
+    </sql>
+
+    <insert id="insert" parameterType="Driver" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO driver (user_id, name, phone, id_card, id_card_front, id_card_back, license_no, license_image,
+            qualification_no, qualification_image, audit_status, audit_remark, audit_time,
+            work_status, rating, total_orders, create_time, update_time, deleted)
+        VALUES (#{userId}, #{name}, #{phone}, #{idCard}, #{idCardFront}, #{idCardBack}, #{licenseNo}, #{licenseImage},
+            #{qualificationNo}, #{qualificationImage}, #{auditStatus}, #{auditRemark}, #{auditTime},
+            #{workStatus}, #{rating}, #{totalOrders}, NOW(), NOW(), 0)
+    </insert>
+
+    <update id="updateById" parameterType="Driver">
+        UPDATE driver
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="idCardFront != null">id_card_front = #{idCardFront},</if>
+            <if test="idCardBack != null">id_card_back = #{idCardBack},</if>
+            <if test="licenseNo != null">license_no = #{licenseNo},</if>
+            <if test="licenseImage != null">license_image = #{licenseImage},</if>
+            <if test="qualificationNo != null">qualification_no = #{qualificationNo},</if>
+            <if test="qualificationImage != null">qualification_image = #{qualificationImage},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="workStatus != null">work_status = #{workStatus},</if>
+            <if test="rating != null">rating = #{rating},</if>
+            <if test="totalOrders != null">total_orders = #{totalOrders},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver WHERE user_id = #{userId} AND deleted = 0
+    </select>
+
+    <select id="selectByPhone" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver WHERE phone = #{phone} AND deleted = 0
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver WHERE deleted = 0
+        <if test="name != null and name != ''">AND name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="phone != null and phone != ''">AND phone LIKE CONCAT('%', #{phone}, '%')</if>
+        <if test="auditStatus != null and auditStatus != ''">AND audit_status = #{auditStatus}</if>
+        <if test="workStatus != null and workStatus != ''">AND work_status = #{workStatus}</if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM driver WHERE deleted = 0
+        <if test="name != null and name != ''">AND name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="phone != null and phone != ''">AND phone LIKE CONCAT('%', #{phone}, '%')</if>
+        <if test="auditStatus != null and auditStatus != ''">AND audit_status = #{auditStatus}</if>
+        <if test="workStatus != null and workStatus != ''">AND work_status = #{workStatus}</if>
+    </select>
+
+    <select id="selectByAuditStatusAndWorkStatusIn" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM driver
+        WHERE audit_status = #{auditStatus} AND deleted = 0
+        AND work_status IN <foreach collection="workStatusList" item="s" open="(" separator="," close=")">#{s}</foreach>
+        ORDER BY rating DESC
+    </select>
+
+    <select id="countTotal" resultType="long">
+        SELECT COUNT(*) FROM driver WHERE deleted = 0
+    </select>
+
+    <select id="countOnline" resultType="long">
+        SELECT COUNT(*) FROM driver WHERE deleted = 0 AND audit_status = 'APPROVED' AND work_status IN ('ONLINE', 'BUSY')
+    </select>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(*) FROM driver WHERE deleted = 0 AND audit_status = 'PENDING'
+    </select>
+
+</mapper>

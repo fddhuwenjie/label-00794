@@ -1,6 +1,5 @@
 package com.taxi.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.taxi.dto.DriverRegisterDTO;
 import com.taxi.dto.LoginDTO;
 import com.taxi.dto.RegisterDTO;
@@ -17,8 +16,8 @@ import com.taxi.util.JwtUtil;
 import com.taxi.vo.DriverVO;
 import com.taxi.vo.LoginVO;
 import com.taxi.vo.VehicleVO;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -27,19 +26,26 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+
 /**
- * 认证服务实现
+ * 认证服务实现 - SSM架构
  */
 @Service
-@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    private final AuthenticationManager authenticationManager;
-    private final SysUserMapper sysUserMapper;
-    private final DriverMapper driverMapper;
-    private final VehicleMapper vehicleMapper;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtUtil jwtUtil;
+    @Autowired
+    private AuthenticationManager authenticationManager;
+    @Autowired
+    private SysUserMapper sysUserMapper;
+    @Autowired
+    private DriverMapper driverMapper;
+    @Autowired
+    private VehicleMapper vehicleMapper;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @Override
     public LoginVO login(LoginDTO dto) {
@@ -75,6 +81,7 @@ public class AuthServiceImpl implements AuthService {
         user.setRealName(dto.getRealName());
         user.setRole(dto.getRole() != null ? dto.getRole() : "PASSENGER");
         user.setStatus(1);
+        user.setDeleted(0);
         
         sysUserMapper.insert(user);
     }
@@ -100,6 +107,7 @@ public class AuthServiceImpl implements AuthService {
         user.setRealName(dto.getName());
         user.setRole("DRIVER");
         user.setStatus(1);
+        user.setDeleted(0);
         sysUserMapper.insert(user);
         
         // 创建司机信息
@@ -116,6 +124,9 @@ public class AuthServiceImpl implements AuthService {
         driver.setQualificationImage(dto.getQualificationImage());
         driver.setAuditStatus("PENDING");
         driver.setWorkStatus("OFFLINE");
+        driver.setRating(new BigDecimal("5.0"));
+        driver.setTotalOrders(0);
+        driver.setDeleted(0);
         
         driverMapper.insert(driver);
     }
@@ -148,21 +159,13 @@ public class AuthServiceImpl implements AuthService {
         
         // 如果是司机，获取司机信息
         if ("DRIVER".equals(user.getRole())) {
-            Driver driver = driverMapper.selectOne(
-                    new LambdaQueryWrapper<Driver>()
-                            .eq(Driver::getUserId, userId)
-                            .eq(Driver::getDeleted, 0)
-            );
+            Driver driver = driverMapper.selectByUserId(userId);
             if (driver != null) {
                 DriverVO driverVO = new DriverVO();
                 BeanUtils.copyProperties(driver, driverVO);
                 
                 // 获取绑定的车辆信息
-                Vehicle vehicle = vehicleMapper.selectOne(
-                        new LambdaQueryWrapper<Vehicle>()
-                                .eq(Vehicle::getDriverId, driver.getId())
-                                .eq(Vehicle::getDeleted, 0)
-                );
+                Vehicle vehicle = vehicleMapper.selectByDriverId(driver.getId());
                 if (vehicle != null) {
                     VehicleVO vehicleVO = new VehicleVO();
                     BeanUtils.copyProperties(vehicle, vehicleVO);
@@ -177,18 +180,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private boolean existsByUsername(String username) {
-        return sysUserMapper.selectCount(
-                new LambdaQueryWrapper<SysUser>()
-                        .eq(SysUser::getUsername, username)
-                        .eq(SysUser::getDeleted, 0)
-        ) > 0;
+        SysUser user = sysUserMapper.selectByUsername(username);
+        return user != null;
     }
 
     private boolean existsByPhone(String phone) {
-        return sysUserMapper.selectCount(
-                new LambdaQueryWrapper<SysUser>()
-                        .eq(SysUser::getPhone, phone)
-                        .eq(SysUser::getDeleted, 0)
-        ) > 0;
+        SysUser user = sysUserMapper.selectByPhone(phone);
+        return user != null;
     }
 }

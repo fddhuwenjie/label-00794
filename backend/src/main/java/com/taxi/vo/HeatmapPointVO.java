@@ -1,6 +1,5 @@
 package com.taxi.vo;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -9,9 +8,15 @@ import lombok.NoArgsConstructor;
  */
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class HeatmapPointVO {
     private Double lng;
     private Double lat;
     private Integer count;
+    private String areaName;
+
+    public HeatmapPointVO(Double lng, Double lat, Integer count) {
+        this.lng = lng;
+        this.lat = lat;
+        this.count = count;
+    }
 }

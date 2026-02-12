@@ -32,18 +32,15 @@ spring:
     serialization:
       write-dates-as-timestamps: false
 
-mybatis-plus:
-  mapper-locations: classpath:mapper/**/*.xml
+# MyBatis配置 (传统MyBatis，非MyBatis Plus) - SSM架构
+mybatis:
+  mapper-locations: classpath:mybatis/mapper/**/*.xml
   type-aliases-package: com.taxi.entity
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
-  global-config:
-    db-config:
-      id-type: auto
-      logic-delete-field: deleted
-      logic-delete-value: 1
-      logic-not-delete-value: 0
+    use-generated-keys: true
+    cache-enabled: true
 
 jwt:
   secret: zhanjiang-taxi-management-system-jwt-secret-key-2024

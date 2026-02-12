@@ -15,7 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * JWT工具类
+ * JWT工具类 - SSM架构
  */
 @Component
 public class JwtUtil {

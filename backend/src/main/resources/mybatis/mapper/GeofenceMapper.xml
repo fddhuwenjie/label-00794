@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.taxi.mapper.GeofenceMapper">
+
+    <resultMap id="BaseResultMap" type="Geofence">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="type" property="type"/>
+        <result column="coordinates" property="coordinates"/>
+        <result column="center_lng" property="centerLng"/>
+        <result column="center_lat" property="centerLat"/>
+        <result column="radius" property="radius"/>
+        <result column="priority" property="priority"/>
+        <result column="status" property="status"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, name, type, coordinates, center_lng, center_lat, radius, priority, status, description, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="Geofence" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO geofence (name, type, coordinates, center_lng, center_lat, radius, priority, status, description, create_time, update_time)
+        VALUES (#{name}, #{type}, #{coordinates}, #{centerLng}, #{centerLat}, #{radius}, #{priority}, #{status}, #{description}, NOW(), NOW())
+    </insert>
+
+    <update id="updateById" parameterType="Geofence">
+        UPDATE geofence
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="coordinates != null">coordinates = #{coordinates},</if>
+            <if test="centerLng != null">center_lng = #{centerLng},</if>
+            <if test="centerLat != null">center_lat = #{centerLat},</if>
+            <if test="radius != null">radius = #{radius},</if>
+            <if test="priority != null">priority = #{priority},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="description != null">description = #{description},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM geofence WHERE id = #{id}
+    </select>
+
+    <select id="selectAllEnabled" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM geofence WHERE status = 1 ORDER BY priority DESC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM geofence WHERE 1=1
+        <if test="name != null and name != ''">AND name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="type != null and type != ''">AND type = #{type}</if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM geofence WHERE 1=1
+        <if test="name != null and name != ''">AND name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="type != null and type != ''">AND type = #{type}</if>
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM geofence WHERE id = #{id}
+    </delete>
+
+</mapper>

@@ -1,6 +1,5 @@
 package com.taxi.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.taxi.dto.LocationDTO;
 import com.taxi.entity.*;
 import com.taxi.mapper.*;
@@ -8,8 +7,8 @@ import com.taxi.service.MapService;
 import com.taxi.vo.DriverLocationVO;
 import com.taxi.vo.GeofenceVO;
 import com.taxi.vo.HeatmapPointVO;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,18 +17,23 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 地图服务实现
+ * 地图服务实现 - SSM架构
  */
 @Service
-@RequiredArgsConstructor
 public class MapServiceImpl implements MapService {
 
-    private final DriverLocationMapper driverLocationMapper;
-    private final DriverTrackMapper driverTrackMapper;
-    private final DriverMapper driverMapper;
-    private final VehicleMapper vehicleMapper;
-    private final OrderMapper orderMapper;
-    private final GeofenceMapper geofenceMapper;
+    @Autowired
+    private DriverLocationMapper driverLocationMapper;
+    @Autowired
+    private DriverTrackMapper driverTrackMapper;
+    @Autowired
+    private DriverMapper driverMapper;
+    @Autowired
+    private VehicleMapper vehicleMapper;
+    @Autowired
+    private OrderMapper orderMapper;
+    @Autowired
+    private GeofenceMapper geofenceMapper;
 
     private static final Map<String, String> GEOFENCE_TYPE_MAP = new HashMap<>();
     static {
@@ -44,28 +48,15 @@ public class MapServiceImpl implements MapService {
     @Transactional
     public void reportLocation(LocationDTO dto) {
         // 更新或插入司机位置
-        DriverLocation location = driverLocationMapper.selectOne(
-                new LambdaQueryWrapper<DriverLocation>()
-                        .eq(DriverLocation::getDriverId, dto.getDriverId())
-        );
-
-        if (location == null) {
-            location = new DriverLocation();
-            location.setDriverId(dto.getDriverId());
-            location.setLng(dto.getLng());
-            location.setLat(dto.getLat());
-            location.setSpeed(dto.getSpeed());
-            location.setDirection(dto.getDirection());
-            location.setUpdateTime(LocalDateTime.now());
-            driverLocationMapper.insert(location);
-        } else {
-            location.setLng(dto.getLng());
-            location.setLat(dto.getLat());
-            location.setSpeed(dto.getSpeed());
-            location.setDirection(dto.getDirection());
-            location.setUpdateTime(LocalDateTime.now());
-            driverLocationMapper.updateById(location);
-        }
+        DriverLocation location = new DriverLocation();
+        location.setDriverId(dto.getDriverId());
+        location.setLng(dto.getLng());
+        location.setLat(dto.getLat());
+        location.setSpeed(dto.getSpeed());
+        location.setDirection(dto.getDirection());
+        location.setUpdateTime(LocalDateTime.now());
+        
+        driverLocationMapper.insertOrUpdate(location);
 
         // 如果有订单ID，记录轨迹
         if (dto.getOrderId() != null) {
@@ -82,12 +73,8 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public List<DriverLocationVO> getOnlineDriverLocations() {
-        List<Driver> onlineDrivers = driverMapper.selectList(
-                new LambdaQueryWrapper<Driver>()
-                        .in(Driver::getWorkStatus, Arrays.asList("ONLINE", "BUSY"))
-                        .eq(Driver::getAuditStatus, "APPROVED")
-                        .eq(Driver::getDeleted, 0)
-        );
+        List<String> workStatusList = Arrays.asList("ONLINE", "BUSY");
+        List<Driver> onlineDrivers = driverMapper.selectByAuditStatusAndWorkStatusIn("APPROVED", workStatusList);
 
         return onlineDrivers.stream()
                 .map(this::buildDriverLocationVO)
@@ -97,9 +84,14 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public List<DriverLocationVO> getNearbyDrivers(Double lng, Double lat, Double radiusKm) {
-        List<DriverLocation> locations = driverLocationMapper.findNearbyDrivers(lng, lat, radiusKm);
+        // 简化实现：获取所有在线司机位置
+        List<DriverLocation> locations = driverLocationMapper.selectAllOnline();
         
         return locations.stream()
+                .filter(loc -> {
+                    double distance = calculateDistance(lng, lat, loc.getLng().doubleValue(), loc.getLat().doubleValue());
+                    return distance <= radiusKm * 1000;
+                })
                 .map(loc -> {
                     Driver driver = driverMapper.selectById(loc.getDriverId());
                     if (driver == null) return null;
@@ -120,39 +112,24 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public List<DriverTrack> getOrderTrack(Long orderId) {
-        return driverTrackMapper.selectList(
-                new LambdaQueryWrapper<DriverTrack>()
-                        .eq(DriverTrack::getOrderId, orderId)
-                        .orderByAsc(DriverTrack::getRecordTime)
-        );
+        return driverTrackMapper.selectByOrderId(orderId);
     }
 
     @Override
     public List<DriverTrack> getDriverTrack(Long driverId, LocalDateTime startTime, LocalDateTime endTime) {
-        return driverTrackMapper.selectList(
-                new LambdaQueryWrapper<DriverTrack>()
-                        .eq(DriverTrack::getDriverId, driverId)
-                        .ge(DriverTrack::getRecordTime, startTime)
-                        .le(DriverTrack::getRecordTime, endTime)
-                        .orderByAsc(DriverTrack::getRecordTime)
-        );
+        return driverTrackMapper.selectByDriverIdAndTime(driverId, startTime, endTime);
     }
 
     @Override
     public List<HeatmapPointVO> getOrderHeatmap(LocalDateTime startTime, LocalDateTime endTime) {
         // 获取时间段内的订单起点，生成热力图数据
-        List<Order> orders = orderMapper.selectList(
-                new LambdaQueryWrapper<Order>()
-                        .ge(Order::getOrderTime, startTime)
-                        .le(Order::getOrderTime, endTime)
-                        .eq(Order::getDeleted, 0)
-                        .isNotNull(Order::getStartLng)
-                        .isNotNull(Order::getStartLat)
-        );
+        List<Order> orders = orderMapper.selectPage(0, 10000, null, null, null, null, null, startTime, endTime);
 
         // 按区域聚合
         Map<String, HeatmapPointVO> heatmap = new HashMap<>();
         for (Order order : orders) {
+            if (order.getStartLng() == null || order.getStartLat() == null) continue;
+            
             // 简化处理：按0.01度(约1km)网格聚合
             double lng = Math.round(order.getStartLng().doubleValue() * 100) / 100.0;
             double lat = Math.round(order.getStartLat().doubleValue() * 100) / 100.0;
@@ -160,6 +137,7 @@ public class MapServiceImpl implements MapService {
             
             HeatmapPointVO point = heatmap.getOrDefault(key, new HeatmapPointVO(lng, lat, 0));
             point.setCount(point.getCount() + 1);
+            point.setAreaName(order.getDistrictName());
             heatmap.put(key, point);
         }
 
@@ -168,7 +146,7 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public List<GeofenceVO> getAllGeofences() {
-        List<Geofence> geofences = geofenceMapper.selectList(null);
+        List<Geofence> geofences = geofenceMapper.selectPage(0, 1000, null, null);
         return geofences.stream()
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
@@ -176,10 +154,7 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public List<GeofenceVO> getActiveGeofences() {
-        List<Geofence> geofences = geofenceMapper.selectList(
-                new LambdaQueryWrapper<Geofence>()
-                        .eq(Geofence::getStatus, 1)
-        );
+        List<Geofence> geofences = geofenceMapper.selectAllEnabled();
         return geofences.stream()
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
@@ -187,10 +162,7 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public List<GeofenceVO> checkInGeofence(Double lng, Double lat) {
-        List<Geofence> geofences = geofenceMapper.selectList(
-                new LambdaQueryWrapper<Geofence>()
-                        .eq(Geofence::getStatus, 1)
-        );
+        List<Geofence> geofences = geofenceMapper.selectAllEnabled();
 
         return geofences.stream()
                 .filter(fence -> isInGeofence(lng, lat, fence))
@@ -219,10 +191,7 @@ public class MapServiceImpl implements MapService {
     }
 
     private DriverLocationVO buildDriverLocationVO(Driver driver) {
-        DriverLocation location = driverLocationMapper.selectOne(
-                new LambdaQueryWrapper<DriverLocation>()
-                        .eq(DriverLocation::getDriverId, driver.getId())
-        );
+        DriverLocation location = driverLocationMapper.selectByDriverId(driver.getId());
         return buildDriverLocationVO(driver, location);
     }
 
@@ -244,11 +213,7 @@ public class MapServiceImpl implements MapService {
         vo.setUpdateTime(location.getUpdateTime());
 
         // 获取车牌号
-        Vehicle vehicle = vehicleMapper.selectOne(
-                new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getDriverId, driver.getId())
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        Vehicle vehicle = vehicleMapper.selectByDriverId(driver.getId());
         if (vehicle != null) {
             vo.setPlateNo(vehicle.getPlateNo());
         }

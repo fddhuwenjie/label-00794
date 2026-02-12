@@ -19,7 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * JWT认证过滤器
+ * JWT认证过滤器 - SSM架构
  */
 @Slf4j
 @Component

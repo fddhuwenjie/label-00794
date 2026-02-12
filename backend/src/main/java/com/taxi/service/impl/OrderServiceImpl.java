@@ -1,8 +1,6 @@
 package com.taxi.service.impl;
 
 import cn.hutool.core.util.IdUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.taxi.common.PageResult;
 import com.taxi.dto.OrderCreateDTO;
 import com.taxi.dto.OrderQueryDTO;
@@ -10,36 +8,39 @@ import com.taxi.entity.*;
 import com.taxi.exception.BusinessException;
 import com.taxi.mapper.*;
 import com.taxi.service.OrderService;
+import com.taxi.vo.DriverVO;
 import com.taxi.vo.OrderVO;
-import lombok.RequiredArgsConstructor;
+import com.taxi.vo.VehicleVO;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 订单服务实现
+ * 订单服务实现 - SSM架构
  */
 @Service
-@RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    private final OrderMapper orderMapper;
-    private final DriverMapper driverMapper;
-    private final VehicleMapper vehicleMapper;
-    private final SysUserMapper sysUserMapper;
-    private final IncomeRecordMapper incomeRecordMapper;
-    private final SystemConfigMapper systemConfigMapper;
+    @Autowired
+    private OrderMapper orderMapper;
+    @Autowired
+    private DriverMapper driverMapper;
+    @Autowired
+    private VehicleMapper vehicleMapper;
+    @Autowired
+    private SysUserMapper sysUserMapper;
+    @Autowired
+    private IncomeRecordMapper incomeRecordMapper;
+    @Autowired
+    private SystemConfigMapper systemConfigMapper;
 
     private static final Map<String, String> STATUS_MAP = new HashMap<>();
     static {
@@ -64,6 +65,7 @@ public class OrderServiceImpl implements OrderService {
         order.setPassengerId(passengerId);
         order.setStatus("PENDING");
         order.setOrderTime(LocalDateTime.now());
+        order.setDeleted(0);
         
         // 计算预估距离和费用
         BigDecimal distance = calculateDistance(
@@ -80,42 +82,20 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public PageResult<OrderVO> page(OrderQueryDTO dto) {
-        Page<Order> page = new Page<>(dto.getPageNum(), dto.getPageSize());
+        int offset = (dto.getPageNum() - 1) * dto.getPageSize();
         
-        LambdaQueryWrapper<Order> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Order::getDeleted, 0);
+        List<Order> orders = orderMapper.selectPage(offset, dto.getPageSize(),
+                dto.getOrderNo(), dto.getDriverId(), dto.getPassengerId(),
+                dto.getStatus(), dto.getDistrictCode(), dto.getStartTime(), dto.getEndTime());
         
-        if (StringUtils.hasText(dto.getOrderNo())) {
-            wrapper.like(Order::getOrderNo, dto.getOrderNo());
-        }
-        if (dto.getDriverId() != null) {
-            wrapper.eq(Order::getDriverId, dto.getDriverId());
-        }
-        if (dto.getPassengerId() != null) {
-            wrapper.eq(Order::getPassengerId, dto.getPassengerId());
-        }
-        if (StringUtils.hasText(dto.getStatus())) {
-            wrapper.eq(Order::getStatus, dto.getStatus());
-        }
-        if (StringUtils.hasText(dto.getDistrictCode())) {
-            wrapper.eq(Order::getDistrictCode, dto.getDistrictCode());
-        }
-        if (dto.getStartTime() != null) {
-            wrapper.ge(Order::getOrderTime, dto.getStartTime());
-        }
-        if (dto.getEndTime() != null) {
-            wrapper.le(Order::getOrderTime, dto.getEndTime());
-        }
+        long total = orderMapper.countPage(dto.getOrderNo(), dto.getDriverId(), dto.getPassengerId(),
+                dto.getStatus(), dto.getDistrictCode(), dto.getStartTime(), dto.getEndTime());
         
-        wrapper.orderByDesc(Order::getCreateTime);
-        
-        Page<Order> result = orderMapper.selectPage(page, wrapper);
-        
-        List<OrderVO> records = result.getRecords().stream()
+        List<OrderVO> records = orders.stream()
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
         
-        return new PageResult<>(records, result.getTotal(), result.getSize(), result.getCurrent());
+        return new PageResult<>(records, total, dto.getPageSize(), dto.getPageNum());
     }
 
     @Override
@@ -129,11 +109,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderVO getByOrderNo(String orderNo) {
-        Order order = orderMapper.selectOne(
-                new LambdaQueryWrapper<Order>()
-                        .eq(Order::getOrderNo, orderNo)
-                        .eq(Order::getDeleted, 0)
-        );
+        Order order = orderMapper.selectByOrderNo(orderNo);
         if (order == null) {
             throw new BusinessException("订单不存在");
         }
@@ -153,11 +129,7 @@ public class OrderServiceImpl implements OrderService {
         }
         
         // 通过用户ID获取司机ID
-        Driver driver = driverMapper.selectOne(
-                new LambdaQueryWrapper<Driver>()
-                        .eq(Driver::getUserId, userId)
-                        .eq(Driver::getDeleted, 0)
-        );
+        Driver driver = driverMapper.selectByUserId(userId);
         if (driver == null || !"APPROVED".equals(driver.getAuditStatus())) {
             throw new BusinessException("司机不存在或未通过审核");
         }
@@ -165,11 +137,7 @@ public class OrderServiceImpl implements OrderService {
         Long driverId = driver.getId();
         
         // 获取司机绑定的车辆
-        Vehicle vehicle = vehicleMapper.selectOne(
-                new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getDriverId, driverId)
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        Vehicle vehicle = vehicleMapper.selectByDriverId(driverId);
         
         order.setDriverId(driverId);
         if (vehicle != null) {
@@ -183,17 +151,6 @@ public class OrderServiceImpl implements OrderService {
         // 更新司机状态为营运中
         driver.setWorkStatus("BUSY");
         driverMapper.updateById(driver);
-        
-        // 通过WebSocket通知乘客订单已被接受
-        java.util.Map<String, Object> driverInfo = new java.util.HashMap<>();
-        driverInfo.put("driverName", driver.getName());
-        driverInfo.put("driverPhone", driver.getPhone());
-        if (vehicle != null) {
-            driverInfo.put("plateNo", vehicle.getPlateNo());
-            driverInfo.put("vehicleBrand", vehicle.getBrand());
-            driverInfo.put("vehicleColor", vehicle.getColor());
-        }
-        com.taxi.websocket.OrderWebSocketHandler.notifyPassengerOrderAccepted(orderId, driverInfo);
     }
 
     @Override
@@ -341,13 +298,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public List<OrderVO> getPendingOrders(Double lng, Double lat, Double radiusKm) {
         // 简化实现：获取所有待接单订单
-        List<Order> orders = orderMapper.selectList(
-                new LambdaQueryWrapper<Order>()
-                        .eq(Order::getStatus, "PENDING")
-                        .eq(Order::getDeleted, 0)
-                        .orderByDesc(Order::getOrderTime)
-                        .last("LIMIT 20")
-        );
+        List<Order> orders = orderMapper.selectByStatus("PENDING", 20);
         
         return orders.stream()
                 .map(this::convertToVO)
@@ -356,49 +307,30 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderVO getCurrentOrderByDriver(Long driverId) {
-        Order order = orderMapper.selectOne(
-                new LambdaQueryWrapper<Order>()
-                        .eq(Order::getDriverId, driverId)
-                        .in(Order::getStatus, Arrays.asList("ACCEPTED", "ARRIVED", "IN_PROGRESS"))
-                        .eq(Order::getDeleted, 0)
-                        .orderByDesc(Order::getAcceptTime)
-                        .last("LIMIT 1")
-        );
+        List<String> statusList = Arrays.asList("ACCEPTED", "ARRIVED", "IN_PROGRESS");
+        List<Order> orders = orderMapper.selectByDriverIdAndStatusIn(driverId, statusList);
         
-        if (order == null) {
+        if (orders == null || orders.isEmpty()) {
             return null;
         }
-        return convertToVO(order);
+        return convertToVO(orders.get(0));
     }
 
     @Override
     public OrderVO getCurrentOrderByPassenger(Long passengerId) {
-        Order order = orderMapper.selectOne(
-                new LambdaQueryWrapper<Order>()
-                        .eq(Order::getPassengerId, passengerId)
-                        .in(Order::getStatus, Arrays.asList("PENDING", "ACCEPTED", "ARRIVED", "IN_PROGRESS"))
-                        .eq(Order::getDeleted, 0)
-                        .orderByDesc(Order::getOrderTime)
-                        .last("LIMIT 1")
-        );
+        List<String> statusList = Arrays.asList("PENDING", "ACCEPTED", "ARRIVED", "IN_PROGRESS");
+        List<Order> orders = orderMapper.selectByPassengerIdAndStatusIn(passengerId, statusList);
         
-        if (order == null) {
+        if (orders == null || orders.isEmpty()) {
             return null;
         }
-        return convertToVO(order);
+        return convertToVO(orders.get(0));
     }
 
     @Override
     public List<OrderVO> getRecommendOrders(Long driverId) {
         // 智能派单推荐：获取司机附近的待接单订单
-        // 简化实现：返回最新的待接单订单
-        List<Order> orders = orderMapper.selectList(
-                new LambdaQueryWrapper<Order>()
-                        .eq(Order::getStatus, "PENDING")
-                        .eq(Order::getDeleted, 0)
-                        .orderByDesc(Order::getOrderTime)
-                        .last("LIMIT 10")
-        );
+        List<Order> orders = orderMapper.selectByStatus("PENDING", 10);
         
         return orders.stream()
                 .map(this::convertToVO)
@@ -431,11 +363,7 @@ public class OrderServiceImpl implements OrderService {
         }
         
         // 获取司机绑定的车辆
-        Vehicle vehicle = vehicleMapper.selectOne(
-                new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getDriverId, driverId)
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        Vehicle vehicle = vehicleMapper.selectByDriverId(driverId);
         
         order.setDriverId(driverId);
         if (vehicle != null) {
@@ -449,39 +377,11 @@ public class OrderServiceImpl implements OrderService {
         // 更新司机状态为营运中
         driver.setWorkStatus("BUSY");
         driverMapper.updateById(driver);
-        
-        // 通过WebSocket通知司机接收派单
-        java.util.Map<String, Object> orderData = new java.util.HashMap<>();
-        orderData.put("orderId", orderId);
-        orderData.put("orderNo", order.getOrderNo());
-        orderData.put("startAddress", order.getStartAddress());
-        orderData.put("endAddress", order.getEndAddress());
-        orderData.put("estimatedFare", order.getEstimatedFare());
-        orderData.put("passengerName", order.getPassengerName());
-        orderData.put("passengerPhone", order.getPassengerPhone());
-        orderData.put("estimatedDistance", order.getEstimatedDistance());
-        com.taxi.websocket.OrderWebSocketHandler.notifyDriverDispatch(driverId, orderData);
-        
-        // 通知乘客订单已被接受
-        java.util.Map<String, Object> driverInfo = new java.util.HashMap<>();
-        driverInfo.put("driverName", driver.getName());
-        driverInfo.put("driverPhone", driver.getPhone());
-        if (vehicle != null) {
-            driverInfo.put("plateNo", vehicle.getPlateNo());
-            driverInfo.put("vehicleBrand", vehicle.getBrand());
-            driverInfo.put("vehicleColor", vehicle.getColor());
-        }
-        com.taxi.websocket.OrderWebSocketHandler.notifyPassengerOrderAccepted(orderId, driverInfo);
     }
 
     @Override
     public List<OrderVO> getAllPendingOrders() {
-        List<Order> orders = orderMapper.selectList(
-                new LambdaQueryWrapper<Order>()
-                        .eq(Order::getStatus, "PENDING")
-                        .eq(Order::getDeleted, 0)
-                        .orderByAsc(Order::getOrderTime)
-        );
+        List<Order> orders = orderMapper.selectByStatus("PENDING", null);
         
         return orders.stream()
                 .map(order -> {
@@ -500,28 +400,19 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public List<com.taxi.vo.DriverVO> getAvailableDrivers() {
-        List<Driver> drivers = driverMapper.selectList(
-                new LambdaQueryWrapper<Driver>()
-                        .eq(Driver::getAuditStatus, "APPROVED")
-                        .in(Driver::getWorkStatus, Arrays.asList("ONLINE"))
-                        .eq(Driver::getDeleted, 0)
-                        .orderByDesc(Driver::getRating)
-        );
+    public List<DriverVO> getAvailableDrivers() {
+        List<String> workStatusList = Arrays.asList("ONLINE");
+        List<Driver> drivers = driverMapper.selectByAuditStatusAndWorkStatusIn("APPROVED", workStatusList);
         
         return drivers.stream()
                 .map(driver -> {
-                    com.taxi.vo.DriverVO vo = new com.taxi.vo.DriverVO();
+                    DriverVO vo = new DriverVO();
                     BeanUtils.copyProperties(driver, vo);
                     
                     // 获取车辆信息
-                    Vehicle vehicle = vehicleMapper.selectOne(
-                            new LambdaQueryWrapper<Vehicle>()
-                                    .eq(Vehicle::getDriverId, driver.getId())
-                                    .eq(Vehicle::getDeleted, 0)
-                    );
+                    Vehicle vehicle = vehicleMapper.selectByDriverId(driver.getId());
                     if (vehicle != null) {
-                        com.taxi.vo.VehicleVO vehicleVO = new com.taxi.vo.VehicleVO();
+                        VehicleVO vehicleVO = new VehicleVO();
                         BeanUtils.copyProperties(vehicle, vehicleVO);
                         vo.setVehicle(vehicleVO);
                     }
@@ -589,10 +480,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private BigDecimal getConfigValue(String key, BigDecimal defaultValue) {
-        SystemConfig config = systemConfigMapper.selectOne(
-                new LambdaQueryWrapper<SystemConfig>()
-                        .eq(SystemConfig::getConfigKey, key)
-        );
+        SystemConfig config = systemConfigMapper.selectByKey(key);
         if (config != null && config.getConfigValue() != null) {
             try {
                 return new BigDecimal(config.getConfigValue());

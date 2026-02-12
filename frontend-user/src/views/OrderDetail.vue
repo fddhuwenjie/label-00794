@@ -1048,7 +1048,14 @@ onUnmounted(() => {
 .order-detail-page :deep(.bottom-panel),
 :deep(.bottom-panel) {
   z-index: 200 !important;
-  position: relative;
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
+  padding: 20px 20px 24px;
 }
 
 .status-banner {

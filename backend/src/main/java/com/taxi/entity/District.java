@@ -1,6 +1,5 @@
 package com.taxi.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -9,11 +8,9 @@ import java.math.BigDecimal;
  * 行政区域实体 (湛江市区域)
  */
 @Data
-@TableName("district")
 public class District implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @TableId(type = IdType.AUTO)
     private Long id;
 
     /** 区域名称 */

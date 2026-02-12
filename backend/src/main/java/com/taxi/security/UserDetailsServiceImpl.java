@@ -1,6 +1,5 @@
 package com.taxi.security;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.taxi.entity.SysUser;
 import com.taxi.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +9,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 /**
- * 用户详情服务实现
+ * 用户详情服务实现 - SSM架构
  */
 @Service
 @RequiredArgsConstructor
@@ -20,11 +19,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        SysUser user = sysUserMapper.selectOne(
-                new LambdaQueryWrapper<SysUser>()
-                        .eq(SysUser::getUsername, username)
-                        .eq(SysUser::getDeleted, 0)
-        );
+        SysUser user = sysUserMapper.selectByUsername(username);
         
         if (user == null) {
             throw new UsernameNotFoundException("用户不存在: " + username);

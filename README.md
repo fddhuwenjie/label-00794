@@ -441,11 +441,16 @@ docker-compose up -d --build frontend-user frontend-admin
 
 | 层级 | 技术 |
 |------|------|
-| 后端 | Spring Boot 2.7, MyBatis Plus, MySQL 8, Redis 7, WebSocket |
+| 后端 | SSM架构 (Spring 5.3 + Spring MVC + MyBatis 3.5), MySQL 8, Redis 7, WebSocket |
 | 管理后台 | Vue 3, Vite, Element Plus, ECharts, Pinia |
 | 乘客端 | Vue 3, Vite, Vant 4, Pinia |
 | 司机端 | 微信原生小程序 |
 | 部署 | Docker, docker-compose, Nginx |
+
+> **架构说明**：本项目后端采用 SSM (Spring + Spring MVC + MyBatis) 架构。使用 Spring Boot 作为脚手架简化配置，但核心技术栈为传统 SSM：
+> - **Spring** - IoC 容器和依赖注入
+> - **Spring MVC** - Web 层 MVC 框架
+> - **MyBatis** - 持久层框架（使用 XML 映射文件，非 MyBatis Plus）
 
 ---
 
@@ -453,14 +458,18 @@ docker-compose up -d --build frontend-user frontend-admin
 
 ```
 /
-├── backend/                 # Spring Boot 后端
+├── backend/                 # SSM 后端 (Spring + Spring MVC + MyBatis)
 │   ├── src/main/java/      # Java源代码
-│   │   ├── controller/     # 控制器
-│   │   ├── service/        # 业务逻辑
-│   │   ├── mapper/         # MyBatis映射
+│   │   ├── controller/     # Spring MVC 控制器
+│   │   ├── service/        # 业务逻辑层
+│   │   ├── mapper/         # MyBatis Mapper接口
 │   │   ├── entity/         # 实体类
 │   │   └── websocket/      # WebSocket处理
-│   └── src/main/resources/ # 配置文件
+│   ├── src/main/resources/ # 配置文件
+│   │   ├── spring/         # Spring XML配置
+│   │   └── mybatis/        # MyBatis配置和Mapper XML
+│   └── src/main/webapp/    # Web资源
+│       └── WEB-INF/        # web.xml配置
 ├── frontend-admin/          # Vue3 管理后台
 │   ├── src/views/          # 页面组件
 │   ├── src/components/     # 公共组件

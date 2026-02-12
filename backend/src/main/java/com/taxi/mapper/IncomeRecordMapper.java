@@ -1,20 +1,28 @@
 package com.taxi.mapper;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.taxi.entity.IncomeRecord;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
+/**
+ * 收入记录Mapper接口
+ */
 @Mapper
-public interface IncomeRecordMapper extends BaseMapper<IncomeRecord> {
+public interface IncomeRecordMapper {
 
-    @Select("SELECT COALESCE(SUM(amount), 0) FROM income_record " +
-            "WHERE driver_id = #{driverId} AND create_time BETWEEN #{startTime} AND #{endTime}")
-    BigDecimal sumByDriverAndTime(@Param("driverId") Long driverId, 
-                                   @Param("startTime") LocalDateTime startTime, 
+    /** 插入收入记录 */
+    int insert(IncomeRecord record);
+
+    /** 根据司机ID查询收入记录 */
+    List<IncomeRecord> selectByDriverId(@Param("driverId") Long driverId,
+                                         @Param("offset") int offset, @Param("limit") int limit);
+
+    /** 统计司机指定时间段的收入 */
+    BigDecimal sumByDriverAndTime(@Param("driverId") Long driverId,
+                                   @Param("startTime") LocalDateTime startTime,
                                    @Param("endTime") LocalDateTime endTime);
 }

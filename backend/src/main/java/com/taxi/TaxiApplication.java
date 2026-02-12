@@ -7,6 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * 湛江出租车管理系统启动类
+ * 基于SSM架构: Spring + Spring MVC + MyBatis
  */
 @SpringBootApplication
 @MapperScan("com.taxi.mapper")

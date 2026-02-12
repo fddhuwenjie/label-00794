@@ -511,7 +511,8 @@ onUnmounted(() => {
 
 <style scoped>
 .home-page {
-  padding-bottom: 60px; /* 为 tabbar 留空间 */
+  height: 100vh;
+  overflow: hidden;
 }
 
 .map-container {
@@ -519,7 +520,7 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 280px; /* 为底部面板留空间 */
   z-index: 1;
 }
 
@@ -555,7 +556,15 @@ onUnmounted(() => {
 }
 
 .bottom-panel {
-  padding-bottom: 60px; /* 确保底部面板不被 tabbar 遮挡 */
+  position: fixed;
+  bottom: 65px; /* tabbar 高度 */
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
+  padding: 20px 20px 24px;
+  z-index: 100;
 }
 
 .location-item {

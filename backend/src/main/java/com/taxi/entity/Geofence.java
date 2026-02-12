@@ -1,6 +1,5 @@
 package com.taxi.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -9,11 +8,9 @@ import java.time.LocalDateTime;
  * 电子围栏实体
  */
 @Data
-@TableName("geofence")
 public class Geofence implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @TableId(type = IdType.AUTO)
     private Long id;
 
     /** 围栏名称 */
@@ -44,10 +41,8 @@ public class Geofence implements Serializable {
     private String description;
 
     /** 创建时间 */
-    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
     /** 更新时间 */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
 }

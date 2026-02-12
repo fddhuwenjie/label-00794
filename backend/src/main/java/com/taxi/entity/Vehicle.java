@@ -1,6 +1,5 @@
 package com.taxi.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -10,11 +9,9 @@ import java.time.LocalDateTime;
  * 车辆实体
  */
 @Data
-@TableName("vehicle")
 public class Vehicle implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @TableId(type = IdType.AUTO)
     private Long id;
 
     /** 车牌号 */
@@ -51,14 +48,11 @@ public class Vehicle implements Serializable {
     private LocalDate inspectionExpiry;
 
     /** 创建时间 */
-    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
     /** 更新时间 */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
 
     /** 逻辑删除 */
-    @TableLogic
     private Integer deleted;
 }

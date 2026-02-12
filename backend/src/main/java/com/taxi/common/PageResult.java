@@ -26,4 +26,12 @@ public class PageResult<T> implements Serializable {
         this.current = current;
         this.pages = (total + size - 1) / size;
     }
+
+    public PageResult(List<T> records, long total, int size, int current) {
+        this.records = records;
+        this.total = total;
+        this.size = (long) size;
+        this.current = (long) current;
+        this.pages = (total + size - 1) / size;
+    }
 }

@@ -1,7 +1,5 @@
 package com.taxi.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.taxi.common.PageResult;
 import com.taxi.dto.VehicleDTO;
 import com.taxi.dto.VehicleQueryDTO;
@@ -12,54 +10,40 @@ import com.taxi.mapper.DriverMapper;
 import com.taxi.mapper.VehicleMapper;
 import com.taxi.service.VehicleService;
 import com.taxi.vo.VehicleVO;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 车辆服务实现
+ * 车辆服务实现 - SSM架构
  */
 @Service
-@RequiredArgsConstructor
 public class VehicleServiceImpl implements VehicleService {
 
-    private final VehicleMapper vehicleMapper;
-    private final DriverMapper driverMapper;
+    @Autowired
+    private VehicleMapper vehicleMapper;
+    @Autowired
+    private DriverMapper driverMapper;
 
     @Override
     public PageResult<VehicleVO> page(VehicleQueryDTO dto) {
-        Page<Vehicle> page = new Page<>(dto.getPageNum(), dto.getPageSize());
+        int offset = (dto.getPageNum() - 1) * dto.getPageSize();
         
-        LambdaQueryWrapper<Vehicle> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Vehicle::getDeleted, 0);
+        List<Vehicle> vehicles = vehicleMapper.selectPage(offset, dto.getPageSize(),
+                dto.getPlateNo(), dto.getBrand(), dto.getStatus(), dto.getDriverId());
         
-        if (StringUtils.hasText(dto.getPlateNo())) {
-            wrapper.like(Vehicle::getPlateNo, dto.getPlateNo());
-        }
-        if (StringUtils.hasText(dto.getBrand())) {
-            wrapper.like(Vehicle::getBrand, dto.getBrand());
-        }
-        if (StringUtils.hasText(dto.getStatus())) {
-            wrapper.eq(Vehicle::getStatus, dto.getStatus());
-        }
-        if (dto.getDriverId() != null) {
-            wrapper.eq(Vehicle::getDriverId, dto.getDriverId());
-        }
+        long total = vehicleMapper.countPage(dto.getPlateNo(), dto.getBrand(),
+                dto.getStatus(), dto.getDriverId());
         
-        wrapper.orderByDesc(Vehicle::getCreateTime);
-        
-        Page<Vehicle> result = vehicleMapper.selectPage(page, wrapper);
-        
-        List<VehicleVO> records = result.getRecords().stream()
+        List<VehicleVO> records = vehicles.stream()
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
         
-        return new PageResult<>(records, result.getTotal(), result.getSize(), result.getCurrent());
+        return new PageResult<>(records, total, dto.getPageSize(), dto.getPageNum());
     }
 
     @Override
@@ -82,6 +66,7 @@ public class VehicleServiceImpl implements VehicleService {
         Vehicle vehicle = new Vehicle();
         BeanUtils.copyProperties(dto, vehicle);
         vehicle.setStatus("AVAILABLE");
+        vehicle.setDeleted(0);
         
         vehicleMapper.insert(vehicle);
     }
@@ -115,8 +100,7 @@ public class VehicleServiceImpl implements VehicleService {
             throw new BusinessException("请先解绑司机后再删除");
         }
         
-        vehicle.setDeleted(1);
-        vehicleMapper.updateById(vehicle);
+        vehicleMapper.deleteById(id);
     }
 
     @Override
@@ -137,11 +121,7 @@ public class VehicleServiceImpl implements VehicleService {
         }
         
         // 检查司机是否已绑定其他车辆
-        Vehicle existVehicle = vehicleMapper.selectOne(
-                new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getDriverId, driverId)
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        Vehicle existVehicle = vehicleMapper.selectByDriverId(driverId);
         if (existVehicle != null && !existVehicle.getId().equals(vehicleId)) {
             throw new BusinessException("司机已绑定其他车辆");
         }
@@ -166,25 +146,17 @@ public class VehicleServiceImpl implements VehicleService {
 
     @Override
     public List<VehicleVO> getAvailableVehicles() {
-        List<Vehicle> vehicles = vehicleMapper.selectList(
-                new LambdaQueryWrapper<Vehicle>()
-                        .isNull(Vehicle::getDriverId)
-                        .eq(Vehicle::getStatus, "AVAILABLE")
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        List<Vehicle> vehicles = vehicleMapper.selectPage(0, 1000, null, null, "AVAILABLE", null);
         
         return vehicles.stream()
+                .filter(v -> v.getDriverId() == null)
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
     }
 
     @Override
     public VehicleVO getByDriverId(Long driverId) {
-        Vehicle vehicle = vehicleMapper.selectOne(
-                new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getDriverId, driverId)
-                        .eq(Vehicle::getDeleted, 0)
-        );
+        Vehicle vehicle = vehicleMapper.selectByDriverId(driverId);
         
         if (vehicle == null) {
             return null;
@@ -208,12 +180,13 @@ public class VehicleServiceImpl implements VehicleService {
     }
 
     private boolean existsByPlateNo(String plateNo, Long excludeId) {
-        LambdaQueryWrapper<Vehicle> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Vehicle::getPlateNo, plateNo);
-        wrapper.eq(Vehicle::getDeleted, 0);
-        if (excludeId != null) {
-            wrapper.ne(Vehicle::getId, excludeId);
+        Vehicle vehicle = vehicleMapper.selectByPlateNo(plateNo);
+        if (vehicle == null) {
+            return false;
         }
-        return vehicleMapper.selectCount(wrapper) > 0;
+        if (excludeId != null && vehicle.getId().equals(excludeId)) {
+            return false;
+        }
+        return true;
     }
 }

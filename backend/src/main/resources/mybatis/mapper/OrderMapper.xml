@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.taxi.mapper.OrderMapper">
+
+    <resultMap id="BaseResultMap" type="Order">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="passenger_id" property="passengerId"/>
+        <result column="passenger_name" property="passengerName"/>
+        <result column="passenger_phone" property="passengerPhone"/>
+        <result column="driver_id" property="driverId"/>
+        <result column="vehicle_id" property="vehicleId"/>
+        <result column="start_address" property="startAddress"/>
+        <result column="start_lng" property="startLng"/>
+        <result column="start_lat" property="startLat"/>
+        <result column="end_address" property="endAddress"/>
+        <result column="end_lng" property="endLng"/>
+        <result column="end_lat" property="endLat"/>
+        <result column="district_code" property="districtCode"/>
+        <result column="district_name" property="districtName"/>
+        <result column="estimated_distance" property="estimatedDistance"/>
+        <result column="actual_distance" property="actualDistance"/>
+        <result column="estimated_fare" property="estimatedFare"/>
+        <result column="actual_fare" property="actualFare"/>
+        <result column="status" property="status"/>
+        <result column="order_time" property="orderTime"/>
+        <result column="accept_time" property="acceptTime"/>
+        <result column="arrive_time" property="arriveTime"/>
+        <result column="start_time" property="startTime"/>
+        <result column="complete_time" property="completeTime"/>
+        <result column="cancel_time" property="cancelTime"/>
+        <result column="cancel_reason" property="cancelReason"/>
+        <result column="passenger_rating" property="passengerRating"/>
+        <result column="passenger_comment" property="passengerComment"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, order_no, passenger_id, passenger_name, passenger_phone, driver_id, vehicle_id,
+        start_address, start_lng, start_lat, end_address, end_lng, end_lat,
+        district_code, district_name, estimated_distance, actual_distance,
+        estimated_fare, actual_fare, status, order_time, accept_time, arrive_time,
+        start_time, complete_time, cancel_time, cancel_reason, passenger_rating,
+        passenger_comment, create_time, update_time, deleted
+    </sql>
+
+    <insert id="insert" parameterType="Order" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `order` (order_no, passenger_id, passenger_name, passenger_phone, driver_id, vehicle_id,
+            start_address, start_lng, start_lat, end_address, end_lng, end_lat,
+            district_code, district_name, estimated_distance, actual_distance,
+            estimated_fare, actual_fare, status, order_time, accept_time, arrive_time,
+            start_time, complete_time, cancel_time, cancel_reason, passenger_rating,
+            passenger_comment, create_time, update_time, deleted)
+        VALUES (#{orderNo}, #{passengerId}, #{passengerName}, #{passengerPhone}, #{driverId}, #{vehicleId},
+            #{startAddress}, #{startLng}, #{startLat}, #{endAddress}, #{endLng}, #{endLat},
+            #{districtCode}, #{districtName}, #{estimatedDistance}, #{actualDistance},
+            #{estimatedFare}, #{actualFare}, #{status}, #{orderTime}, #{acceptTime}, #{arriveTime},
+            #{startTime}, #{completeTime}, #{cancelTime}, #{cancelReason}, #{passengerRating},
+            #{passengerComment}, NOW(), NOW(), 0)
+    </insert>
+
+    <update id="updateById" parameterType="Order">
+        UPDATE `order`
+        <set>
+            <if test="driverId != null">driver_id = #{driverId},</if>
+            <if test="vehicleId != null">vehicle_id = #{vehicleId},</if>
+            <if test="actualDistance != null">actual_distance = #{actualDistance},</if>
+            <if test="actualFare != null">actual_fare = #{actualFare},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="acceptTime != null">accept_time = #{acceptTime},</if>
+            <if test="arriveTime != null">arrive_time = #{arriveTime},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="completeTime != null">complete_time = #{completeTime},</if>
+            <if test="cancelTime != null">cancel_time = #{cancelTime},</if>
+            <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
+            <if test="passengerRating != null">passenger_rating = #{passengerRating},</if>
+            <if test="passengerComment != null">passenger_comment = #{passengerComment},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `order` WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `order` WHERE order_no = #{orderNo} AND deleted = 0
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `order` WHERE deleted = 0
+        <if test="orderNo != null and orderNo != ''">AND order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+        <if test="driverId != null">AND driver_id = #{driverId}</if>
+        <if test="passengerId != null">AND passenger_id = #{passengerId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        <if test="districtCode != null and districtCode != ''">AND district_code = #{districtCode}</if>
+        <if test="startTime != null">AND order_time &gt;= #{startTime}</if>
+        <if test="endTime != null">AND order_time &lt;= #{endTime}</if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM `order` WHERE deleted = 0
+        <if test="orderNo != null and orderNo != ''">AND order_no LIKE CONCAT('%', #{orderNo}, '%')</if>
+        <if test="driverId != null">AND driver_id = #{driverId}</if>
+        <if test="passengerId != null">AND passenger_id = #{passengerId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        <if test="districtCode != null and districtCode != ''">AND district_code = #{districtCode}</if>
+        <if test="startTime != null">AND order_time &gt;= #{startTime}</if>
+        <if test="endTime != null">AND order_time &lt;= #{endTime}</if>
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `order`
+        WHERE status = #{status} AND deleted = 0
+        ORDER BY order_time DESC
+        <if test="limit != null">LIMIT #{limit}</if>
+    </select>
+
+    <select id="selectByDriverIdAndStatusIn" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `order`
+        WHERE driver_id = #{driverId} AND deleted = 0
+        AND status IN <foreach collection="statusList" item="s" open="(" separator="," close=")">#{s}</foreach>
+        ORDER BY accept_time DESC LIMIT 1
+    </select>
+
+    <select id="selectByPassengerIdAndStatusIn" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `order`
+        WHERE passenger_id = #{passengerId} AND deleted = 0
+        AND status IN <foreach collection="statusList" item="s" open="(" separator="," close=")">#{s}</foreach>
+        ORDER BY order_time DESC LIMIT 1
+    </select>
+
+    <select id="countByDriverAndStatus" resultType="int">
+        SELECT COUNT(*) FROM `order` WHERE driver_id = #{driverId} AND status = #{status} AND deleted = 0
+    </select>
+
+    <select id="sumFareByDriverAndTime" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(actual_fare), 0) FROM `order`
+        WHERE driver_id = #{driverId} AND status = 'COMPLETED'
+        AND complete_time BETWEEN #{startTime} AND #{endTime} AND deleted = 0
+    </select>
+
+    <select id="statisticsByDistrict" resultType="map">
+        SELECT district_name AS districtName, COUNT(*) AS orderCount, COALESCE(SUM(actual_fare), 0) AS totalFare
+        FROM `order` WHERE status = 'COMPLETED' AND complete_time BETWEEN #{startTime} AND #{endTime} AND deleted = 0
+        GROUP BY district_code, district_name
+    </select>
+
+    <select id="countTotal" resultType="long">
+        SELECT COUNT(*) FROM `order` WHERE deleted = 0
+    </select>
+
+    <select id="countToday" resultType="long">
+        SELECT COUNT(*) FROM `order` WHERE deleted = 0 AND DATE(order_time) = CURDATE()
+    </select>
+
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(*) FROM `order` WHERE status = #{status} AND deleted = 0
+    </select>
+
+    <select id="sumTodayFare" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(actual_fare), 0) FROM `order`
+        WHERE status = 'COMPLETED' AND DATE(complete_time) = CURDATE() AND deleted = 0
+    </select>
+
+    <select id="statisticsByDate" resultType="map">
+        SELECT DATE(order_time) AS date, COUNT(*) AS orderCount,
+               SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedCount,
+               COALESCE(SUM(CASE WHEN status = 'COMPLETED' THEN actual_fare ELSE 0 END), 0) AS revenue
+        FROM `order` WHERE deleted = 0 AND DATE(order_time) BETWEEN #{startDate} AND #{endDate}
+        GROUP BY DATE(order_time) ORDER BY date
+    </select>
+
+    <select id="statisticsByMonth" resultType="map">
+        SELECT MONTH(order_time) AS month, COUNT(*) AS orderCount,
+               SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedCount,
+               COALESCE(SUM(CASE WHEN status = 'COMPLETED' THEN actual_fare ELSE 0 END), 0) AS revenue
+        FROM `order` WHERE deleted = 0 AND YEAR(order_time) = #{year}
+        GROUP BY MONTH(order_time) ORDER BY month
+    </select>
+
+</mapper>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.taxi.mapper.IncomeRecordMapper">
+
+    <resultMap id="BaseResultMap" type="IncomeRecord">
+        <id column="id" property="id"/>
+        <result column="driver_id" property="driverId"/>
+        <result column="order_id" property="orderId"/>
+        <result column="amount" property="amount"/>
+        <result column="type" property="type"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, driver_id, order_id, amount, type, remark, create_time
+    </sql>
+
+    <insert id="insert" parameterType="IncomeRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO income_record (driver_id, order_id, amount, type, remark, create_time)
+        VALUES (#{driverId}, #{orderId}, #{amount}, #{type}, #{remark}, NOW())
+    </insert>
+
+    <select id="selectByDriverId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM income_record
+        WHERE driver_id = #{driverId}
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="sumByDriverAndTime" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM income_record
+        WHERE driver_id = #{driverId} AND create_time BETWEEN #{startTime} AND #{endTime}
+    </select>
+
+</mapper>
