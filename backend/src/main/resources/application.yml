@@ -46,6 +46,14 @@ jwt:
   secret: zhanjiang-taxi-management-system-jwt-secret-key-2024
   expiration: 86400000  # 24小时
 
+# 高德地图配置
+amap:
+  # Web服务API Key（用于后端调用路况等API）
+  # 申请地址：https://lbs.amap.com/api/webservice/guide/create-project/get-key
+  api-key: ${AMAP_API_KEY:}
+  # 是否启用实时路况功能（需要配置有效的api-key）
+  traffic-enabled: ${AMAP_TRAFFIC_ENABLED:false}
+
 logging:
   level:
     com.taxi: debug

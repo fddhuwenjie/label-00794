@@ -23,6 +23,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import com.taxi.entity.DriverLocation;
+import com.taxi.service.AMapTrafficService;
+
 /**
  * 订单服务实现 - SSM架构
  */
@@ -41,6 +44,37 @@ public class OrderServiceImpl implements OrderService {
     private IncomeRecordMapper incomeRecordMapper;
     @Autowired
     private SystemConfigMapper systemConfigMapper;
+    @Autowired
+    private DriverLocationMapper driverLocationMapper;
+    @Autowired
+    private AMapTrafficService aMapTrafficService;
+    
+    // 湛江热门区域（火车站、机场等）- 用于智能派单优先级计算
+    private static final List<HotspotArea> HOTSPOT_AREAS = Arrays.asList(
+        new HotspotArea("湛江站", 110.3594, 21.2707, 1.5, 1.5),      // 火车站，1.5km范围，权重1.5
+        new HotspotArea("湛江西站", 110.2861, 21.2634, 1.5, 1.5),    // 高铁站
+        new HotspotArea("湛江机场", 110.3583, 21.2147, 2.0, 1.8),    // 机场，2km范围，权重1.8
+        new HotspotArea("霞山汽车站", 110.3983, 21.1918, 1.0, 1.3),  // 汽车站
+        new HotspotArea("赤坎汽车站", 110.3594, 21.2707, 1.0, 1.3),  // 汽车站
+        new HotspotArea("湛江港", 110.4056, 21.1918, 1.5, 1.4)       // 港口
+    );
+    
+    // 热门区域内部类
+    private static class HotspotArea {
+        String name;
+        double lng;
+        double lat;
+        double radiusKm;
+        double weight;
+        
+        HotspotArea(String name, double lng, double lat, double radiusKm, double weight) {
+            this.name = name;
+            this.lng = lng;
+            this.lat = lat;
+            this.radiusKm = radiusKm;
+            this.weight = weight;
+        }
+    }
 
     private static final Map<String, String> STATUS_MAP = new HashMap<>();
     static {
@@ -329,12 +363,165 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public List<OrderVO> getRecommendOrders(Long driverId) {
-        // 智能派单推荐：获取司机附近的待接单订单
-        List<Order> orders = orderMapper.selectByStatus("PENDING", 10);
+        // 智能派单推荐：基于司机位置、订单距离、热门区域综合计算
+        List<Order> pendingOrders = orderMapper.selectByStatus("PENDING", 50);
         
-        return orders.stream()
-                .map(this::convertToVO)
+        if (pendingOrders.isEmpty()) {
+            return Collections.emptyList();
+        }
+        
+        // 获取司机当前位置
+        DriverLocation driverLocation = driverLocationMapper.selectByDriverId(driverId);
+        double driverLng = driverLocation != null ? driverLocation.getLng().doubleValue() : 110.3594;
+        double driverLat = driverLocation != null ? driverLocation.getLat().doubleValue() : 21.2707;
+        
+        // 计算每个订单的推荐分数并排序
+        List<OrderWithScore> scoredOrders = pendingOrders.stream()
+            .map(order -> {
+                double score = calculateRecommendScore(order, driverLng, driverLat);
+                return new OrderWithScore(order, score);
+            })
+            .sorted((a, b) -> Double.compare(b.score, a.score)) // 分数高的排前面
+            .limit(10)
+            .collect(Collectors.toList());
+        
+        return scoredOrders.stream()
+                .map(os -> {
+                    OrderVO vo = convertToVO(os.order);
+                    // 添加推荐理由
+                    vo.setRecommendReason(generateRecommendReason(os.order, driverLng, driverLat));
+                    return vo;
+                })
                 .collect(Collectors.toList());
+    }
+    
+    /**
+     * 计算订单推荐分数
+     * 综合考虑：距离（越近分数越高）、热门区域（火车站/机场订单加权）、订单金额、实时路况
+     */
+    private double calculateRecommendScore(Order order, double driverLng, double driverLat) {
+        double score = 100.0;
+        
+        // 1. 距离因素：司机到订单起点的距离（距离越近分数越高）
+        double distanceToOrder = calculateDistance(
+            driverLng, driverLat,
+            order.getStartLng().doubleValue(), order.getStartLat().doubleValue()
+        ).doubleValue();
+        
+        // 距离惩罚：每公里扣5分，最多扣50分
+        double distancePenalty = Math.min(distanceToOrder * 5, 50);
+        score -= distancePenalty;
+        
+        // 2. 热门区域加权：订单起点在热门区域（火车站、机场等）加分
+        double hotspotBonus = calculateHotspotBonus(
+            order.getStartLng().doubleValue(), 
+            order.getStartLat().doubleValue()
+        );
+        score += hotspotBonus;
+        
+        // 3. 订单金额因素：预估费用越高分数越高（每10元加2分，最多加20分）
+        if (order.getEstimatedFare() != null) {
+            double fareBonus = Math.min(order.getEstimatedFare().doubleValue() / 10 * 2, 20);
+            score += fareBonus;
+        }
+        
+        // 4. 等待时间因素：等待时间越长优先级越高（每分钟加1分，最多加15分）
+        if (order.getOrderTime() != null) {
+            long waitMinutes = java.time.Duration.between(order.getOrderTime(), LocalDateTime.now()).toMinutes();
+            double waitBonus = Math.min(waitMinutes, 15);
+            score += waitBonus;
+        }
+        
+        // 5. 实时路况因素：路况拥堵时降低优先级（需要配置高德API Key启用）
+        // 拥堵系数越高，说明前往该订单的路况越差，应降低优先级
+        double congestionFactor = aMapTrafficService.getRouteCongestionFactor(
+            driverLng, driverLat,
+            order.getStartLng().doubleValue(), order.getStartLat().doubleValue()
+        );
+        // 拥堵惩罚：(拥堵系数-1) * 10，最多扣20分
+        // 畅通(1.0)不扣分，缓行(1.5)扣5分，拥堵(2.0)扣10分，严重拥堵(3.0)扣20分
+        double congestionPenalty = Math.min((congestionFactor - 1.0) * 10, 20);
+        score -= congestionPenalty;
+        
+        return score;
+    }
+    
+    /**
+     * 计算热门区域加分
+     */
+    private double calculateHotspotBonus(double lng, double lat) {
+        for (HotspotArea hotspot : HOTSPOT_AREAS) {
+            double distance = calculateDistance(lng, lat, hotspot.lng, hotspot.lat).doubleValue();
+            if (distance <= hotspot.radiusKm) {
+                // 在热门区域范围内，根据权重加分（基础20分 * 权重）
+                return 20 * hotspot.weight;
+            }
+        }
+        return 0;
+    }
+    
+    /**
+     * 生成推荐理由
+     */
+    private String generateRecommendReason(Order order, double driverLng, double driverLat) {
+        List<String> reasons = new ArrayList<>();
+        
+        // 距离
+        double distance = calculateDistance(
+            driverLng, driverLat,
+            order.getStartLng().doubleValue(), order.getStartLat().doubleValue()
+        ).doubleValue();
+        
+        if (distance <= 1.0) {
+            reasons.add("距您很近");
+        } else if (distance <= 3.0) {
+            reasons.add("距您" + String.format("%.1f", distance) + "km");
+        }
+        
+        // 热门区域
+        for (HotspotArea hotspot : HOTSPOT_AREAS) {
+            double hotspotDist = calculateDistance(
+                order.getStartLng().doubleValue(), 
+                order.getStartLat().doubleValue(), 
+                hotspot.lng, hotspot.lat
+            ).doubleValue();
+            if (hotspotDist <= hotspot.radiusKm) {
+                reasons.add(hotspot.name + "附近");
+                break;
+            }
+        }
+        
+        // 订单金额
+        if (order.getEstimatedFare() != null && order.getEstimatedFare().doubleValue() >= 30) {
+            reasons.add("预估¥" + order.getEstimatedFare().setScale(0, RoundingMode.HALF_UP));
+        }
+        
+        // 实时路况（如果启用）
+        if (aMapTrafficService.isTrafficEnabled()) {
+            double congestionFactor = aMapTrafficService.getRouteCongestionFactor(
+                driverLng, driverLat,
+                order.getStartLng().doubleValue(), order.getStartLat().doubleValue()
+            );
+            if (congestionFactor <= 1.0) {
+                reasons.add("路况畅通");
+            } else if (congestionFactor <= 1.5) {
+                reasons.add("路况缓行");
+            }
+            // 拥堵和严重拥堵不显示，避免负面信息
+        }
+        
+        return reasons.isEmpty() ? "推荐接单" : String.join("·", reasons);
+    }
+    
+    // 订单评分内部类
+    private static class OrderWithScore {
+        Order order;
+        double score;
+        
+        OrderWithScore(Order order, double score) {
+            this.order = order;
+            this.score = score;
+        }
     }
 
     @Override

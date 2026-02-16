@@ -159,6 +159,11 @@
         SELECT COUNT(*) FROM `order` WHERE deleted = 0 AND DATE(order_time) = CURDATE()
     </select>
 
+    <select id="countThisMonth" resultType="long">
+        SELECT COUNT(*) FROM `order` WHERE deleted = 0 
+        AND YEAR(order_time) = YEAR(CURDATE()) AND MONTH(order_time) = MONTH(CURDATE())
+    </select>
+
     <select id="countByStatus" resultType="long">
         SELECT COUNT(*) FROM `order` WHERE status = #{status} AND deleted = 0
     </select>
@@ -166,6 +171,12 @@
     <select id="sumTodayFare" resultType="java.math.BigDecimal">
         SELECT COALESCE(SUM(actual_fare), 0) FROM `order`
         WHERE status = 'COMPLETED' AND DATE(complete_time) = CURDATE() AND deleted = 0
+    </select>
+
+    <select id="sumThisMonthFare" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(actual_fare), 0) FROM `order`
+        WHERE status = 'COMPLETED' AND deleted = 0
+        AND YEAR(complete_time) = YEAR(CURDATE()) AND MONTH(complete_time) = MONTH(CURDATE())
     </select>
 
     <select id="statisticsByDate" resultType="map">

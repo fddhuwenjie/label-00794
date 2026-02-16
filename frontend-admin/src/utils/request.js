@@ -1,6 +1,5 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '@/stores/user'
 import router from '@/router'
 
 const request = axios.create({
@@ -11,9 +10,9 @@ const request = axios.create({
 // 请求拦截器
 request.interceptors.request.use(
   config => {
-    const userStore = useUserStore()
-    if (userStore.token) {
-      config.headers['Authorization'] = `Bearer ${userStore.token}`
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`
     }
     return config
   },
@@ -26,16 +25,28 @@ request.interceptors.request.use(
 request.interceptors.response.use(
   response => {
     const res = response.data
-    // 直接返回数据，让调用方处理错误
+    // 处理 401 未授权
     if (res.code === 401) {
-      const userStore = useUserStore()
-      userStore.logout()
+      ElMessage.error('登录已过期，请重新登录')
+      // 清除本地存储
+      localStorage.removeItem('token')
+      localStorage.removeItem('userInfo')
+      // 跳转到登录页
       router.push('/login')
+      return Promise.reject(new Error('未授权'))
     }
     return res
   },
   error => {
     console.error('请求错误:', error)
+    // 处理 HTTP 401 状态码
+    if (error.response?.status === 401) {
+      ElMessage.error('登录已过期，请重新登录')
+      localStorage.removeItem('token')
+      localStorage.removeItem('userInfo')
+      router.push('/login')
+      return Promise.reject(error)
+    }
     ElMessage.error(error.response?.data?.message || error.message || '网络错误')
     return Promise.reject(error)
   }

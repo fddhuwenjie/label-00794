@@ -67,11 +67,17 @@ public interface OrderMapper {
     /** 统计今日订单数 */
     long countToday();
 
+    /** 统计本月订单数 */
+    long countThisMonth();
+
     /** 统计指定状态订单数 */
     long countByStatus(@Param("status") String status);
 
     /** 统计今日营收 */
     BigDecimal sumTodayFare();
+
+    /** 统计本月营收 */
+    BigDecimal sumThisMonthFare();
 
     /** 按日期统计订单 */
     List<Map<String, Object>> statisticsByDate(@Param("startDate") String startDate, @Param("endDate") String endDate);

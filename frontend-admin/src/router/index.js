@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useUserStore } from '@/stores/user'
 
 const routes = [
   {
@@ -88,12 +87,19 @@ const router = createRouter({
   routes
 })
 
+// 路由守卫 - 检查登录状态
 router.beforeEach((to, from, next) => {
-  const userStore = useUserStore()
-  
+  // 不需要认证的页面直接放行
   if (to.meta.requiresAuth === false) {
     next()
-  } else if (!userStore.isLoggedIn) {
+    return
+  }
+  
+  // 检查 localStorage 中的 token
+  const token = localStorage.getItem('token')
+  
+  if (!token) {
+    // 未登录，跳转到登录页
     next('/login')
   } else {
     next()

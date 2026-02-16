@@ -255,16 +255,43 @@ async function loadHeatmapData() {
       generateMockData()
     }
     
-    updateHeatmap()
-    calculateStatistics(heatmapPoints.value)
+    // 根据当前选中的区域更新显示
+    updateHeatmapWithFilter()
   } catch (error) {
     console.error('加载热力图失败:', error)
     generateMockData()
-    updateHeatmap()
-    calculateStatistics(heatmapPoints.value)
+    updateHeatmapWithFilter()
   } finally {
     loading.value = false
   }
+}
+
+// 根据筛选条件更新热力图
+function updateHeatmapWithFilter() {
+  if (!map) return
+  
+  // 如果选择了具体区域，移动地图中心
+  if (selectedDistrict.value) {
+    const district = zhanjiangDistricts.find(d => d.code === selectedDistrict.value)
+    if (district) {
+      map.setZoomAndCenter(12, district.center)
+    }
+  } else {
+    // 恢复湛江市全景
+    map.setZoomAndCenter(10, [110.3594, 21.2707])
+  }
+  
+  updateHeatmap()
+  
+  // 重新计算统计数据
+  let filteredPoints = heatmapPoints.value
+  if (selectedDistrict.value) {
+    const district = zhanjiangDistricts.find(d => d.code === selectedDistrict.value)
+    if (district) {
+      filteredPoints = heatmapPoints.value.filter(p => p.areaName === district.name)
+    }
+  }
+  calculateStatistics(filteredPoints)
 }
 
 // 生成模拟数据（基于湛江真实区域）
@@ -411,32 +438,9 @@ function calculateStatistics(points) {
 }
 
 // 监听区域筛选变化
-watch(selectedDistrict, (newVal) => {
+watch(selectedDistrict, () => {
   if (!map) return
-  
-  if (newVal) {
-    // 选择了具体区域，移动地图中心到该区域并放大
-    const district = zhanjiangDistricts.find(d => d.code === newVal)
-    if (district) {
-      map.setZoomAndCenter(12, district.center)
-    }
-  } else {
-    // 选择全部区域，恢复湛江市全景
-    map.setZoomAndCenter(10, [110.3594, 21.2707])
-  }
-  
-  // 更新热力图显示
-  updateHeatmap()
-  
-  // 重新计算统计数据（基于筛选后的数据）
-  let filteredPoints = heatmapPoints.value
-  if (newVal) {
-    const district = zhanjiangDistricts.find(d => d.code === newVal)
-    if (district) {
-      filteredPoints = heatmapPoints.value.filter(p => p.areaName === district.name)
-    }
-  }
-  calculateStatistics(filteredPoints)
+  updateHeatmapWithFilter()
 })
 
 onMounted(() => { initMap() })

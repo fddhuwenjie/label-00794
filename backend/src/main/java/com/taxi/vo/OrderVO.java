@@ -43,4 +43,7 @@ public class OrderVO {
     private Integer passengerRating;
     private String passengerComment;
     private LocalDateTime createTime;
+    
+    /** 智能派单推荐理由 */
+    private String recommendReason;
 }

@@ -57,6 +57,10 @@ services:
       MYSQL_PASSWORD: root123456
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      # 高德地图Web服务API Key（用于实时路况等功能）
+      AMAP_API_KEY: ${AMAP_API_KEY:-}
+      # 是否启用实时路况功能
+      AMAP_TRAFFIC_ENABLED: ${AMAP_TRAFFIC_ENABLED:-false}
     ports:
       - "8080:8080"
     depends_on:

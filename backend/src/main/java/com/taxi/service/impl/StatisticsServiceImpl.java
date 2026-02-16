@@ -49,11 +49,12 @@ public class StatisticsServiceImpl implements StatisticsService {
         // 待审核司机数
         vo.setPendingDrivers(driverMapper.countPending());
 
-        // 本月订单数 - 简化处理
-        vo.setMonthOrders(orderMapper.countTotal());
+        // 本月订单数 - 真实按月统计
+        vo.setMonthOrders(orderMapper.countThisMonth());
 
-        // 本月营收 - 简化处理
-        vo.setMonthRevenue(vo.getTodayRevenue().multiply(new BigDecimal("30")));
+        // 本月营收 - 真实按月统计
+        BigDecimal monthFare = orderMapper.sumThisMonthFare();
+        vo.setMonthRevenue(monthFare != null ? monthFare : BigDecimal.ZERO);
 
         // 总订单数
         vo.setTotalOrders(orderMapper.countTotal());
