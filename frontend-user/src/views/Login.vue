@@ -74,19 +74,6 @@
             {{ loading ? '登录中...' : '登 录' }}
           </van-button>
         </van-form>
-
-        <!-- 测试账号 -->
-        <div class="demo-section">
-          <div class="demo-divider">
-            <span>测试账号</span>
-          </div>
-          <div class="demo-accounts">
-            <div class="demo-account" @click="fillDemo('passenger001', '123456')">
-              <span class="demo-role">乘客</span>
-              <span class="demo-info">passenger001</span>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- 底部信息 -->
@@ -114,11 +101,6 @@ const form = reactive({
   username: '',
   password: ''
 })
-
-const fillDemo = (username, password) => {
-  form.username = username
-  form.password = password
-}
 
 const onSubmit = async () => {
   loading.value = true
@@ -347,66 +329,6 @@ const onSubmit = async () => {
 
 :deep(.submit-btn.van-button--primary) {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-/* 测试账号 */
-.demo-section {
-  margin-top: 28px;
-}
-
-.demo-divider {
-  display: flex;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.demo-divider::before,
-.demo-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #e2e8f0;
-}
-
-.demo-divider span {
-  padding: 0 16px;
-  font-size: 12px;
-  color: #94a3b8;
-}
-
-.demo-accounts {
-  display: flex;
-  gap: 12px;
-}
-
-.demo-account {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 14px;
-  background: #f8fafc;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.demo-account:hover {
-  background: #f1f5f9;
-  transform: translateY(-2px);
-}
-
-.demo-role {
-  font-size: 13px;
-  font-weight: 600;
-  color: #667eea;
-  margin-bottom: 4px;
-}
-
-.demo-info {
-  font-size: 11px;
-  color: #94a3b8;
-  font-family: monospace;
 }
 
 /* 底部信息 */

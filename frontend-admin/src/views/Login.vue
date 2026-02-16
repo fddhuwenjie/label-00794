@@ -92,18 +92,6 @@
               {{ loading ? '登录中...' : '登 录' }}
             </el-button>
           </el-form>
-          
-          <div class="login-footer">
-            <div class="demo-accounts">
-              <p>测试账号（点击自动填充）：</p>
-              <div class="account-list">
-                <div class="account-item" @click="fillDemo('admin', 'admin123')">
-                  <el-tag type="danger" size="small">管理员</el-tag>
-                  <span class="account-info">admin / admin123</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -133,11 +121,6 @@ const form = reactive({
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
-}
-
-const fillDemo = (username, password) => {
-  form.username = username
-  form.password = password
 }
 
 const handleLogin = async () => {
@@ -386,48 +369,6 @@ const handleLogin = async () => {
   
   &:hover {
     background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
-  }
-}
-
-.login-footer {
-  margin-top: 32px;
-  text-align: center;
-}
-
-.demo-accounts {
-  p {
-    font-size: 13px;
-    color: #94a3b8;
-    margin-bottom: 12px;
-    text-align: center;
-  }
-  
-  .account-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .account-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    background: #f1f5f9;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s;
-    
-    &:hover {
-      background: #e2e8f0;
-      transform: translateX(4px);
-    }
-    
-    .account-info {
-      font-size: 13px;
-      color: #475569;
-      font-family: 'Monaco', 'Menlo', monospace;
-    }
   }
 }
 
