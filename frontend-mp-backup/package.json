@@ -1,0 +1,11 @@
+{
+  "name": "taxi-driver-mp",
+  "version": "1.0.0",
+  "description": "湛江出租车司机端微信小程序",
+  "scripts": {
+    "dev": "echo '请使用微信开发者工具打开此目录'"
+  },
+  "keywords": ["微信小程序", "出租车", "司机端"],
+  "author": "",
+  "license": "ISC"
+}
